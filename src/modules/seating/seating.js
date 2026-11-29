@@ -3434,10 +3434,14 @@ async function handleAiSeatRun() {
   }
 }
 
+function cloneAiSeats(st) {
+  return { left: Array.isArray(st?.left) ? st.left.slice() : [], right: Array.isArray(st?.right) ? st.right.slice() : [] };
+}
+
 function handleAiSeatApply() {
   if (!aiSeatState.preview?.seats) return;
-  aiSeatState.prevSeatState = cloneSeats(seatState);
-  seatState = cloneSeats(aiSeatState.preview.seats);
+  aiSeatState.prevSeatState = cloneAiSeats(seatState);
+  seatState = cloneAiSeats(aiSeatState.preview.seats);
   aiSeatState.preview = null;
   closeModal();
   markDirty();
@@ -3447,7 +3451,7 @@ function handleAiSeatApply() {
 
 function handleAiSeatUndo() {
   if (!aiSeatState.prevSeatState) return;
-  seatState = cloneSeats(aiSeatState.prevSeatState);
+  seatState = cloneAiSeats(aiSeatState.prevSeatState);
   aiSeatState.prevSeatState = null;
   closeModal();
   markDirty();
