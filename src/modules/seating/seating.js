@@ -994,7 +994,7 @@ function refreshEditToolbarUI() {
       ? `${seatIcon('unlock', 18)} Đang sửa`
       : `${seatIcon('pencil', 18)} Bật sửa`;
   }
-  ['btn-random', 'btn-swap-side', 'btn-reset'].forEach(id => {
+  ['btn-ai-seat', 'btn-random', 'btn-swap-side', 'btn-reset'].forEach(id => {
     const b = document.getElementById(id);
     if (b) b.toggleAttribute('disabled', !editMode);
   });
@@ -1895,35 +1895,10 @@ function bindEvents() {
   on('modal-cancel', closeModal);
 
   if (modal === 'ai-seat') {
-    const busy = Boolean(aiSeatState.busy);
-    const preview = aiSeatState.preview;
-    const statusHtml = aiSeatState.error
-      ? `<div class="seat-ai-status is-error">${escH(aiSeatState.error)}</div>`
-      : (busy ? `<div class="seat-ai-status is-busy">Đang nhờ AI phân tích yêu cầu và giải sơ đồ tối ưu...</div>` : '');
-    const previewHtml = preview ? `
-      <div class="seat-ai-preview">
-        <div class="seat-ai-summary"><strong>AI đã hiểu:</strong> ${escH(preview.summary || 'Đã phân tích xong các ràng buộc chỗ ngồi.')}</div>
-        <div class="seat-ai-stats">${escH(preview.statsText || '')}</div>
-      </div>` : '';
-    return `<div class="seat-modal-backdrop" id="modal-backdrop">
-      <div class="seat-modal seat-ai-modal">
-        <div>
-          <h3>AI xếp chỗ ngồi</h3>
-          <p>Nhập yêu cầu bằng tiếng Việt tự nhiên (tách nhóm nói chuyện, cặp ngồi cạnh nhau, cố định bàn đầu, đổi vị trí...). Dùng chung lượt AI với Bảng chấm.</p>
-        </div>
-        <label>Yêu cầu xếp chỗ
-          <textarea id="ai-seat-prompt" class="seat-ai-textarea" rows="4" placeholder="Ví dụ: Tách mấy bạn hay nói chuyện, Đan và Tài không ngồi gần nhau, Ngọc Hiếu và Yến Nhi ngồi cạnh nhau, Võ Trường và Đức Anh ngồi bàn đầu, Phan Đạt ngồi chỗ Giang hiện tại...">${escH(aiSeatState.prompt || '')}</textarea>
-        </label>
-        ${statusHtml}
-        ${previewHtml}
-        <div class="seat-modal-actions">
-          ${aiSeatState.prevSeatState ? `<button type="button" id="ai-seat-undo">Hoàn tác AI</button>` : ''}
-          <button type="button" id="modal-cancel">Đóng</button>
-          <button type="button" id="ai-seat-run" class="${preview ? '' : 'primary'}" ${busy ? 'disabled' : ''}>${busy ? 'Đang xử lý...' : 'Phân tích & Xếp thử'}</button>
-          ${preview ? `<button type="button" class="primary" id="ai-seat-apply">Áp dụng lên sơ đồ</button>` : ''}
-        </div>
-      </div>
-    </div>`;
+    const ta = document.getElementById('ai-seat-prompt');
+    if (ta) {
+      ta.addEventListener('input', () => { aiSeatState.prompt = ta.value; });
+    }
   }
 
   if (modal === 'create') {
@@ -3203,42 +3178,83 @@ const aiSeatState = {
   prevSeatState: null,
 };
 
+function safeCloneSeatState(st) {
+  return {
+    left: normalizeRows(st?.left),
+    right: normalizeRows(st?.right),
+  };
+}
+
 function resolveSeatingStudentName(raw) {
-  const q = seatNorm(raw);
+  const q = seatNorm(raw).replace(/\s+/g, ' ');
   if (!q) return null;
   for (const s of SEAT_STUDENTS) {
     if (seatNorm(s) === q) return s;
   }
   for (const s of SEAT_STUDENTS) {
-    const full = seatNorm(SEAT_FULL_NAME[s] || '');
+    const full = seatNorm(SEAT_FULL_NAME[s] || '').replace(/\s+/g, ' ');
     if (full && full === q) return s;
   }
-  const matches = [];
+  const suffixMatches = [];
   for (const s of SEAT_STUDENTS) {
     const sn = seatNorm(s);
-    const fn = seatNorm(SEAT_FULL_NAME[s] || '');
-    if (sn === q || sn.endsWith(' ' + q) || fn.endsWith(' ' + q) || fn.includes(q)) {
-      matches.push(s);
-    }
+    const fn = seatNorm(SEAT_FULL_NAME[s] || '').replace(/\s+/g, ' ');
+    if (sn.endsWith(' ' + q) || fn.endsWith(' ' + q)) suffixMatches.push(s);
   }
-  return matches.length === 1 ? matches[0] : (matches[0] || null);
+  if (suffixMatches.length === 1) return suffixMatches[0];
+
+  const qTokens = q.split(' ').filter(Boolean);
+  if (qTokens.length >= 2) {
+    const seqMatches = [];
+    for (const s of SEAT_STUDENTS) {
+      const fTokens = seatNorm(SEAT_FULL_NAME[s] || '').split(/\s+/).filter(Boolean);
+      let idx = 0;
+      for (const ft of fTokens) {
+        if (ft === qTokens[idx]) idx++;
+        if (idx === qTokens.length) break;
+      }
+      if (idx === qTokens.length) {
+        const lastMatches = fTokens[fTokens.length - 1] === qTokens[qTokens.length - 1];
+        seqMatches.push({ s, lastMatches });
+      }
+    }
+    const exactLast = seqMatches.filter(m => m.lastMatches);
+    if (exactLast.length === 1) return exactLast[0].s;
+    if (seqMatches.length >= 1) return seqMatches[0].s;
+  }
+
+  if (suffixMatches.length > 0) return suffixMatches[0];
+  for (const s of SEAT_STUDENTS) {
+    const fn = seatNorm(SEAT_FULL_NAME[s] || '');
+    if (fn && fn.includes(q)) return s;
+  }
+  return null;
 }
 
 function solveSeatingConstraints(currentSeats, constraints, lockedSet) {
-  const next = {
-    left: Array.isArray(currentSeats?.left) ? currentSeats.left.slice(0, 28) : new Array(28).fill(null),
-    right: Array.isArray(currentSeats?.right) ? currentSeats.right.slice(0, 28) : new Array(28).fill(null),
-  };
-  while (next.left.length < 28) next.left.push(null);
-  while (next.right.length < 28) next.right.push(null);
+  const base2D = safeCloneSeatState(currentSeats);
+  const toFlat = st2D => ({
+    left: st2D.left.flat().slice(0, 28).map(x => String(x || '').trim()),
+    right: st2D.right.flat().slice(0, 28).map(x => String(x || '').trim()),
+  });
+  const fromFlat = fl => ({
+    left: Array.from({ length: 7 }, (_, r) => fl.left.slice(r * 4, r * 4 + 4).map(x => String(x || '').trim())),
+    right: Array.from({ length: 7 }, (_, r) => fl.right.slice(r * 4, r * 4 + 4).map(x => String(x || '').trim())),
+  });
+
+  const baseFlat = toFlat(base2D);
+  const next = { left: baseFlat.left.slice(), right: baseFlat.right.slice() };
+  while (next.left.length < 28) next.left.push('');
+  while (next.right.length < 28) next.right.push('');
 
   const locked = lockedSet instanceof Set ? lockedSet : new Set();
   const pinnedIndices = new Set();
   const slotKey = (side, idx) => `${side}:${idx}`;
+  const validSet = new Set(SEAT_STUDENTS);
 
-  const findInState = (st, name) => {
+  const findInFlat = (fl, name) => {
     for (const side of ['left', 'right']) {
-      const idx = st[side].indexOf(name);
+      const idx = fl[side].indexOf(name);
       if (idx !== -1) return { side, idx };
     }
     return null;
@@ -3250,25 +3266,49 @@ function solveSeatingConstraints(currentSeats, constraints, lockedSet) {
     }
   }
 
+  // Ghi nhận các cặp ngồi cạnh nhau ở sơ đồ cũ (để tách nhóm cũ khi user yêu cầu)
+  const oldNeighborPairs = new Set();
+  const pairKey = (a, b) => (a < b ? `${a}||${b}` : `${b}||${a}`);
+  for (const side of ['left', 'right']) {
+    for (let r = 0; r < 7; r++) {
+      for (let c = 0; c < 3; c++) {
+        const a = baseFlat[side][r * 4 + c];
+        const b = baseFlat[side][r * 4 + c + 1];
+        if (a && b) oldNeighborPairs.add(pairKey(a, b));
+      }
+    }
+  }
+
+  // 1) placeAt: đặt học sinh vào đúng chỗ hiện tại của học sinh khác (hoặc toạ độ chỉ định)
   const placeAtList = Array.isArray(constraints?.placeAt) ? constraints.placeAt : [];
+  let appliedPlaceAt = 0;
   for (const p of placeAtList) {
     const stu = resolveSeatingStudentName(p?.student);
+    if (!stu || locked.has(stu)) continue;
+    let targetPos = null;
     const targetStu = resolveSeatingStudentName(p?.atStudent || p?.atStudentCurrentSeat);
-    if (!stu || !targetStu || locked.has(stu)) continue;
-    const targetPos = findInState(currentSeats, targetStu);
+    if (targetStu) {
+      targetPos = findInFlat(baseFlat, targetStu);
+    } else if ((p?.side === 'left' || p?.side === 'right') && Number.isInteger(p?.row) && Number.isInteger(p?.col)) {
+      if (p.row >= 0 && p.row < 7 && p.col >= 0 && p.col < 4) {
+        targetPos = { side: p.side, idx: p.row * 4 + p.col };
+      }
+    }
     if (!targetPos || pinnedIndices.has(slotKey(targetPos.side, targetPos.idx))) continue;
-    const curPos = findInState(next, stu);
+    const curPos = findInFlat(next, stu);
     const displaced = next[targetPos.side][targetPos.idx];
     if (curPos) next[curPos.side][curPos.idx] = displaced;
     next[targetPos.side][targetPos.idx] = stu;
     pinnedIndices.add(slotKey(targetPos.side, targetPos.idx));
+    appliedPlaceAt += 1;
   }
 
+  // Đảm bảo đủ đúng 54 học sinh, không trùng, ghế trống là ''
   const seen = new Set();
   for (const side of ['left', 'right']) {
     for (let i = 0; i < 28; i++) {
       const name = next[side][i];
-      if (!name || !SEAT_STUDENTS.includes(name) || seen.has(name)) next[side][i] = null;
+      if (!name || !validSet.has(name) || seen.has(name)) next[side][i] = '';
       else seen.add(name);
     }
   }
@@ -3281,50 +3321,114 @@ function solveSeatingConstraints(currentSeats, constraints, lockedSet) {
     }
   }
 
-  const frontRow = (Array.isArray(constraints?.frontRow) ? constraints.frontRow : [])
-    .map(resolveSeatingStudentName).filter(Boolean);
+  const frontRow = [...new Set(
+    (Array.isArray(constraints?.frontRow) ? constraints.frontRow : [])
+      .map(resolveSeatingStudentName).filter(Boolean)
+  )];
   const sitTogether = (Array.isArray(constraints?.sitTogether) ? constraints.sitTogether : [])
-    .map(pair => Array.isArray(pair) ? pair.map(resolveSeatingStudentName).filter(Boolean) : [])
+    .map(pair => Array.isArray(pair) ? [...new Set(pair.map(resolveSeatingStudentName).filter(Boolean))] : [])
     .filter(pair => pair.length >= 2);
   const keepApart = (Array.isArray(constraints?.keepApart) ? constraints.keepApart : [])
-    .map(pair => Array.isArray(pair) ? pair.map(resolveSeatingStudentName).filter(Boolean) : [])
+    .map(pair => Array.isArray(pair) ? [...new Set(pair.map(resolveSeatingStudentName).filter(Boolean))] : [])
     .filter(pair => pair.length >= 2);
   const spreadGroups = (Array.isArray(constraints?.spreadGroups) ? constraints.spreadGroups : [])
-    .map(g => Array.isArray(g) ? g.map(resolveSeatingStudentName).filter(Boolean) : [])
+    .map(g => Array.isArray(g) ? [...new Set(g.map(resolveSeatingStudentName).filter(Boolean))] : [])
     .filter(g => g.length >= 2);
+  const separateOld = Boolean(constraints?.separateCurrentNeighbors);
 
-  const posMap = st => {
+  const requestedTogetherPairs = new Set();
+  for (const pair of sitTogether) {
+    for (let i = 0; i < pair.length - 1; i++) {
+      requestedTogetherPairs.add(pairKey(pair[i], pair[i + 1]));
+    }
+  }
+
+  const swapSlots = (fl, a, b) => {
+    const tmp = fl[a.side][a.idx];
+    fl[a.side][a.idx] = fl[b.side][b.idx];
+    fl[b.side][b.idx] = tmp;
+  };
+
+  // Bước xếp trực tiếp trước: kéo học sinh bàn đầu xuống row 6 & kéo cặp sitTogether về cạnh nhau
+  for (const s of frontRow) {
+    const pos = findInFlat(next, s);
+    if (!pos || Math.floor(pos.idx / 4) === 6 || pinnedIndices.has(slotKey(pos.side, pos.idx))) continue;
+    const frontCandidates = [];
+    for (const side of ['left', 'right']) {
+      for (let c = 0; c < 4; c++) {
+        const idx = 6 * 4 + c;
+        const occ = next[side][idx];
+        if (!pinnedIndices.has(slotKey(side, idx)) && !frontRow.includes(occ)) {
+          frontCandidates.push({ side, idx });
+        }
+      }
+    }
+    if (frontCandidates.length) swapSlots(next, pos, frontCandidates[0]);
+  }
+
+  for (const pair of sitTogether) {
+    for (let i = 0; i < pair.length - 1; i++) {
+      const a = pair[i], b = pair[i + 1];
+      const pa = findInFlat(next, a), pb = findInFlat(next, b);
+      if (!pa || !pb) continue;
+      if (pa.side === pb.side && Math.floor(pa.idx / 4) === Math.floor(pb.idx / 4) && Math.abs((pa.idx % 4) - (pb.idx % 4)) === 1) continue;
+      const tryPlaceNextTo = (anchor, mover) => {
+        if (pinnedIndices.has(slotKey(mover.side, mover.idx))) return false;
+        const r = Math.floor(anchor.idx / 4), c = anchor.idx % 4;
+        const adjCols = [c + 1, c - 1].filter(x => x >= 0 && x < 4);
+        for (const ac of adjCols) {
+          const targetIdx = r * 4 + ac;
+          const occ = next[anchor.side][targetIdx];
+          if (!pinnedIndices.has(slotKey(anchor.side, targetIdx)) && !frontRow.includes(occ)) {
+            swapSlots(next, mover, { side: anchor.side, idx: targetIdx });
+            return true;
+          }
+        }
+        return false;
+      };
+      if (!tryPlaceNextTo(pa, pb)) tryPlaceNextTo(pb, pa);
+    }
+  }
+
+  const posMap = fl => {
     const m = new Map();
     for (const side of ['left', 'right']) {
       for (let i = 0; i < 28; i++) {
-        if (st[side][i]) m.set(st[side][i], { side, row: Math.floor(i / 4), col: i % 4 });
+        if (fl[side][i]) m.set(fl[side][i], { side, row: Math.floor(i / 4), col: i % 4 });
       }
     }
     return m;
   };
 
-  const scoreState = st => {
-    const pm = posMap(st);
+  const scoreState = fl => {
+    const pm = posMap(fl);
     let penalty = 0;
     for (const s of frontRow) {
       const p = pm.get(s);
-      if (p && p.row !== 6) penalty += 120 + (6 - p.row) * 15;
+      if (p && p.row !== 6) penalty += 260 + (6 - p.row) * 25;
     }
     for (const pair of sitTogether) {
       for (let i = 0; i < pair.length - 1; i++) {
         const a = pm.get(pair[i]), b = pm.get(pair[i + 1]);
         if (!a || !b) continue;
-        if (a.side !== b.side || a.row !== b.row || Math.abs(a.col - b.col) !== 1) penalty += 200;
+        const isAdj = a.side === b.side && a.row === b.row && Math.abs(a.col - b.col) === 1;
+        if (!isAdj) {
+          penalty += 260 + (a.side !== b.side ? 35 : 0) + Math.abs(a.row - b.row) * 10 + Math.abs(a.col - b.col) * 5;
+        }
       }
     }
     for (const pair of keepApart) {
       for (let i = 0; i < pair.length; i++) {
         for (let j = i + 1; j < pair.length; j++) {
           const a = pm.get(pair[i]), b = pm.get(pair[j]);
-          if (!a || !b || a.side !== b.side) continue;
-          const dist = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
-          if (a.row === b.row && Math.abs(a.col - b.col) <= 1) penalty += 220;
-          else if (dist <= 2) penalty += 90;
+          if (!a || !b) continue;
+          if (a.side === b.side) {
+            const dist = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+            if (dist <= 1) penalty += 280;
+            else if (dist === 2) penalty += 110;
+          } else if (a.row === b.row && ((a.side === 'left' && a.col === 3 && b.col === 0) || (b.side === 'left' && b.col === 3 && a.col === 0))) {
+            penalty += 90;
+          }
         }
       }
     }
@@ -3334,8 +3438,33 @@ function solveSeatingConstraints(currentSeats, constraints, lockedSet) {
           const a = pm.get(grp[i]), b = pm.get(grp[j]);
           if (!a || !b || a.side !== b.side) continue;
           const dist = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
-          if (dist <= 1) penalty += 40;
+          if (dist <= 1) penalty += 45;
           else if (dist === 2) penalty += 15;
+        }
+      }
+    }
+    // Ưu tiên giữ 2 ghế trống ở hàng cuối (r0)
+    for (const side of ['left', 'right']) {
+      for (let i = 0; i < 28; i++) {
+        if (!fl[side][i]) {
+          const row = Math.floor(i / 4);
+          if (row > 0) penalty += row * 6;
+        }
+      }
+    }
+    // Khi user yêu cầu tách nhóm hay nói chuyện cũ, giảm các cặp hàng xóm cũ lặp lại
+    if (separateOld) {
+      for (const side of ['left', 'right']) {
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 3; c++) {
+            const a = fl[side][r * 4 + c];
+            const b = fl[side][r * 4 + c + 1];
+            if (!a || !b) continue;
+            const pk = pairKey(a, b);
+            if (oldNeighborPairs.has(pk) && !requestedTogetherPairs.has(pk)) {
+              penalty += 14;
+            }
+          }
         }
       }
     }
@@ -3350,43 +3479,58 @@ function solveSeatingConstraints(currentSeats, constraints, lockedSet) {
   }
 
   let bestScore = scoreState(next);
-  for (let step = 0; step < 1800 && bestScore > 0 && movable.length >= 2; step++) {
+  for (let step = 0; step < 3600 && bestScore > 0 && movable.length >= 2; step++) {
     const a = movable[Math.floor(Math.random() * movable.length)];
     const b = movable[Math.floor(Math.random() * movable.length)];
     if (a === b) continue;
-    const tmp = next[a.side][a.idx];
-    next[a.side][a.idx] = next[b.side][b.idx];
-    next[b.side][b.idx] = tmp;
+    swapSlots(next, a, b);
     const sc = scoreState(next);
     if (sc <= bestScore) bestScore = sc;
-    else {
-      next[b.side][b.idx] = next[a.side][a.idx];
-      next[a.side][a.idx] = tmp;
-    }
+    else swapSlots(next, a, b);
   }
 
   const finalMap = posMap(next);
   const satTogether = sitTogether.filter(p => {
-    const a = finalMap.get(p[0]), b = finalMap.get(p[1]);
-    return a && b && a.side === b.side && a.row === b.row && Math.abs(a.col - b.col) === 1;
+    for (let i = 0; i < p.length - 1; i++) {
+      const a = finalMap.get(p[i]), b = finalMap.get(p[i + 1]);
+      if (!a || !b || a.side !== b.side || a.row !== b.row || Math.abs(a.col - b.col) !== 1) return false;
+    }
+    return true;
   }).length;
   const satApart = keepApart.filter(p => {
-    const a = finalMap.get(p[0]), b = finalMap.get(p[1]);
-    return a && b && (a.side !== b.side || Math.abs(a.row - b.row) + Math.abs(a.col - b.col) > 2);
+    for (let i = 0; i < p.length; i++) {
+      for (let j = i + 1; j < p.length; j++) {
+        const a = finalMap.get(p[i]), b = finalMap.get(p[j]);
+        if (!a || !b) return false;
+        if (a.side === b.side && Math.abs(a.row - b.row) + Math.abs(a.col - b.col) <= 2) return false;
+      }
+    }
+    return true;
   }).length;
+  const satFront = frontRow.filter(s => finalMap.get(s)?.row === 6).length;
 
   return {
-    seats: next,
-    statsText: `Đủ ${SEAT_STUDENTS.length} HS · Ngồi cạnh: ${satTogether}/${sitTogether.length} cặp · Tách xa: ${satApart}/${keepApart.length} cặp · Bàn đầu: ${frontRow.length} HS · Đổi chỗ: ${placeAtList.length}`,
+    seats: fromFlat(next),
+    statsText: `Đủ ${SEAT_STUDENTS.length} HS · Ngồi cạnh: ${satTogether}/${sitTogether.length} cặp · Tách xa: ${satApart}/${keepApart.length} cặp · Bàn đầu: ${satFront}/${frontRow.length} HS · Đổi vị trí: ${appliedPlaceAt}`,
   };
 }
 
 async function aiParseSeatingConstraints(promptText) {
   const roster = SEAT_STUDENTS.map(s => `${s} (${SEAT_FULL_NAME[s] || s})`).join(', ');
-  const curLeft = seatState.left.map((s, i) => s ? `L[r${Math.floor(i / 4)}c${i % 4}]=${s}` : '').filter(Boolean).join(', ');
-  const curRight = seatState.right.map((s, i) => s ? `R[r${Math.floor(i / 4)}c${i % 4}]=${s}` : '').filter(Boolean).join(', ');
-  const sys = 'Bạn là bộ phân tích yêu cầu xếp chỗ ngồi lớp học. Chỉ trả về đúng 1 JSON object hợp lệ (không markdown) theo schema: {"summary":string,"frontRow":string[],"placeAt":[{"student":string,"atStudent":string}],"sitTogether":string[][],"keepApart":string[][],"spreadGroups":string[][]}. Dùng đúng tên ngắn trong danh sách lớp. Lưu ý: r6 là bàn đầu gần Bảng/Bàn GV, r0 là cuối lớp.';
-  const usr = `DANH SÁCH LỚP (54 HS): ${roster}\nSƠ ĐỒ HIỆN TẠI: ${curLeft}; ${curRight}\nYÊU CẦU: ${promptText}`;
+  const serializeSide = (rows, tag) => {
+    const out = [];
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < rows[r].length; c++) {
+        if (rows[r][c]) out.push(`${tag}[r${r}c${c}]=${rows[r][c]}`);
+      }
+    }
+    return out.join(', ');
+  };
+  const normState = safeCloneSeatState(seatState);
+  const curLeft = serializeSide(normState.left, 'L');
+  const curRight = serializeSide(normState.right, 'R');
+  const sys = 'Bạn là bộ phân tích yêu cầu xếp chỗ ngồi lớp học. Chỉ trả về đúng 1 JSON object hợp lệ (không markdown) theo schema: {"summary":string,"frontRow":string[],"placeAt":[{"student":string,"atStudent":string}],"sitTogether":string[][],"keepApart":string[][],"spreadGroups":string[][],"separateCurrentNeighbors":boolean}. Luôn dùng đúng tên ngắn trong danh sách lớp (ví dụ Phan Đạt -> "A Đạt", Võ Trường -> "V Trường", Ngọc Hiếu -> "N Hiếu", Yến Nhi -> "Y Nhi", Nhật Minh -> "N Minh", Giang -> "H Giang", Ngân -> "K Ngân", Thuỳ -> "Thuỷ"). Đặt separateCurrentNeighbors=true nếu yêu cầu muốn tách mấy bạn hay nói chuyện/tách nhóm đang ngồi gần nhau hiện tại. Lưu ý: r6 là bàn đầu gần Bảng/Bàn GV, r0 là cuối lớp.';
+  const usr = `DANH SÁCH LỚP (${SEAT_STUDENTS.length} HS): ${roster}\nSƠ ĐỒ HIỆN TẠI: ${curLeft}; ${curRight}\nYÊU CẦU: ${promptText}`;
 
   const res = await postToGas('aiCall', {
     model: 'auto',
@@ -3434,16 +3578,14 @@ async function handleAiSeatRun() {
   }
 }
 
-function cloneAiSeats(st) {
-  return { left: Array.isArray(st?.left) ? st.left.slice() : [], right: Array.isArray(st?.right) ? st.right.slice() : [] };
-}
-
 function handleAiSeatApply() {
   if (!aiSeatState.preview?.seats) return;
-  aiSeatState.prevSeatState = cloneAiSeats(seatState);
-  seatState = cloneAiSeats(aiSeatState.preview.seats);
+  aiSeatState.prevSeatState = safeCloneSeatState(seatState);
+  seatState = safeCloneSeatState(aiSeatState.preview.seats);
   aiSeatState.preview = null;
-  closeModal();
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
+  modal = null;
   markDirty();
   render();
   showToast('Đã áp dụng sơ đồ chỗ ngồi do AI xếp.', 'success');
@@ -3451,9 +3593,11 @@ function handleAiSeatApply() {
 
 function handleAiSeatUndo() {
   if (!aiSeatState.prevSeatState) return;
-  seatState = cloneAiSeats(aiSeatState.prevSeatState);
+  seatState = safeCloneSeatState(aiSeatState.prevSeatState);
   aiSeatState.prevSeatState = null;
-  closeModal();
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
+  modal = null;
   markDirty();
   render();
   showToast('Đã hoàn tác về sơ đồ trước khi AI xếp.', 'info');
