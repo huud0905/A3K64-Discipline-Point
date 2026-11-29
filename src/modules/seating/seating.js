@@ -845,6 +845,7 @@ function render() {
 
       <!-- (c) Cụm tiện ích phụ — icon-only, có tooltip qua title -->
       <div class="seat-group seat-icon-group">
+        ${editable ? `<button id="btn-ai-seat" class="seat-icon-btn seat-btn-ai" title="AI xếp chỗ ngồi theo yêu cầu"${editMode ? '' : ' disabled'}>${seatIcon('sparkles', 18)}</button>` : ''}
         ${editable ? `<button id="btn-random" class="seat-icon-btn" title="Sắp xếp ngẫu nhiên"${editMode ? '' : ' disabled'}>${seatIcon('shuffle', 18)}</button>` : ''}
         ${editable ? `<button id="btn-swap-side" class="seat-icon-btn" title="Đổi bên toàn bộ (trái ↔ phải, giữ nguyên khoảng cách tới lối đi)"${editMode ? '' : ' disabled'}>${seatIcon('arrowLeftRight', 18)}</button>` : ''}
         ${editable ? `<button id="btn-reset" class="seat-icon-btn" title="Khôi phục vị trí ban đầu"${editMode ? '' : ' disabled'}>${seatIcon('rotateCcw', 18)}</button>` : ''}
@@ -1047,6 +1048,7 @@ function escH(s) { return window.a3k64EscapeHtml(s); }   // dùng chung — xem 
 
 /* ---------- Icon set (SVG inline, quy chuẩn kiểu Lucide) ---------- */
 const SEAT_ICON_PATHS = {
+  sparkles: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>',
   layoutGrid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
@@ -1162,6 +1164,38 @@ function renderSide(side, q) {
 function renderModal(currentTitle, publishConfig) {
   if (!modal) return '';
   const isPublished = publishConfig.status === 'published';
+
+  if (modal === 'ai-seat') {
+    const busy = Boolean(aiSeatState.busy);
+    const preview = aiSeatState.preview;
+    const statusHtml = aiSeatState.error
+      ? `<div class="seat-ai-status is-error">${escH(aiSeatState.error)}</div>`
+      : (busy ? `<div class="seat-ai-status is-busy">Đang nhờ AI phân tích yêu cầu và giải sơ đồ tối ưu...</div>` : '');
+    const previewHtml = preview ? `
+      <div class="seat-ai-preview">
+        <div class="seat-ai-summary"><strong>AI đã hiểu:</strong> ${escH(preview.summary || 'Đã phân tích xong các ràng buộc chỗ ngồi.')}</div>
+        <div class="seat-ai-stats">${escH(preview.statsText || '')}</div>
+      </div>` : '';
+    return `<div class="seat-modal-backdrop" id="modal-backdrop">
+      <div class="seat-modal seat-ai-modal">
+        <div>
+          <h3>AI xếp chỗ ngồi</h3>
+          <p>Nhập yêu cầu bằng tiếng Việt tự nhiên (tách nhóm nói chuyện, cặp ngồi cạnh nhau, cố định bàn đầu, đổi vị trí...). Dùng chung lượt AI với Bảng chấm.</p>
+        </div>
+        <label>Yêu cầu xếp chỗ
+          <textarea id="ai-seat-prompt" class="seat-ai-textarea" rows="4" placeholder="Ví dụ: Tách mấy bạn hay nói chuyện, Đan và Tài không ngồi gần nhau, Ngọc Hiếu và Yến Nhi ngồi cạnh nhau, Võ Trường và Đức Anh ngồi bàn đầu, Phan Đạt ngồi chỗ Giang hiện tại...">${escH(aiSeatState.prompt || '')}</textarea>
+        </label>
+        ${statusHtml}
+        ${previewHtml}
+        <div class="seat-modal-actions">
+          ${aiSeatState.prevSeatState ? `<button type="button" id="ai-seat-undo">Hoàn tác AI</button>` : ''}
+          <button type="button" id="modal-cancel">Đóng</button>
+          <button type="button" id="ai-seat-run" class="${preview ? '' : 'primary'}" ${busy ? 'disabled' : ''}>${busy ? 'Đang xử lý...' : 'Phân tích & Xếp thử'}</button>
+          ${preview ? `<button type="button" class="primary" id="ai-seat-apply">Áp dụng lên sơ đồ</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }
 
   if (modal === 'create') {
     const suggested = `Sơ đồ ${sheets.length + 1}`;
@@ -1739,7 +1773,8 @@ function bindEvents() {
   on('btn-create',   () => openModal('create'));
   on('btn-edit',     toggleEditMode);
   on('btn-reset',    handleReset);
-  on('btn-random',   handleRandom);
+  on('btn-ai-seat', () => openModal('ai-seat'));
+  on('btn-random',    handleRandom);
   on('btn-swap-side', handleSwapSide);
   on('btn-print',    () => showPrintModal());
 
@@ -1854,7 +1889,42 @@ function bindEvents() {
     }
   }
 
+  on('ai-seat-run', handleAiSeatRun);
+  on('ai-seat-apply', handleAiSeatApply);
+  on('ai-seat-undo', handleAiSeatUndo);
   on('modal-cancel', closeModal);
+
+  if (modal === 'ai-seat') {
+    const busy = Boolean(aiSeatState.busy);
+    const preview = aiSeatState.preview;
+    const statusHtml = aiSeatState.error
+      ? `<div class="seat-ai-status is-error">${escH(aiSeatState.error)}</div>`
+      : (busy ? `<div class="seat-ai-status is-busy">Đang nhờ AI phân tích yêu cầu và giải sơ đồ tối ưu...</div>` : '');
+    const previewHtml = preview ? `
+      <div class="seat-ai-preview">
+        <div class="seat-ai-summary"><strong>AI đã hiểu:</strong> ${escH(preview.summary || 'Đã phân tích xong các ràng buộc chỗ ngồi.')}</div>
+        <div class="seat-ai-stats">${escH(preview.statsText || '')}</div>
+      </div>` : '';
+    return `<div class="seat-modal-backdrop" id="modal-backdrop">
+      <div class="seat-modal seat-ai-modal">
+        <div>
+          <h3>AI xếp chỗ ngồi</h3>
+          <p>Nhập yêu cầu bằng tiếng Việt tự nhiên (tách nhóm nói chuyện, cặp ngồi cạnh nhau, cố định bàn đầu, đổi vị trí...). Dùng chung lượt AI với Bảng chấm.</p>
+        </div>
+        <label>Yêu cầu xếp chỗ
+          <textarea id="ai-seat-prompt" class="seat-ai-textarea" rows="4" placeholder="Ví dụ: Tách mấy bạn hay nói chuyện, Đan và Tài không ngồi gần nhau, Ngọc Hiếu và Yến Nhi ngồi cạnh nhau, Võ Trường và Đức Anh ngồi bàn đầu, Phan Đạt ngồi chỗ Giang hiện tại...">${escH(aiSeatState.prompt || '')}</textarea>
+        </label>
+        ${statusHtml}
+        ${previewHtml}
+        <div class="seat-modal-actions">
+          ${aiSeatState.prevSeatState ? `<button type="button" id="ai-seat-undo">Hoàn tác AI</button>` : ''}
+          <button type="button" id="modal-cancel">Đóng</button>
+          <button type="button" id="ai-seat-run" class="${preview ? '' : 'primary'}" ${busy ? 'disabled' : ''}>${busy ? 'Đang xử lý...' : 'Phân tích & Xếp thử'}</button>
+          ${preview ? `<button type="button" class="primary" id="ai-seat-apply">Áp dụng lên sơ đồ</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  }
 
   if (modal === 'create') {
     const inp = document.getElementById('modal-title-input');
@@ -3119,4 +3189,269 @@ if (document.readyState === 'loading') {
   });
 } else if (document.getElementById('seating-root') && !window.__seating_manual_init) {
   initSeating();
+}
+
+
+/* ============================================================
+   AI XẾP CHỖ NGỒI — Dùng chung token/endpoint aiCall với Bảng chấm (không dùng Aris)
+   ============================================================ */
+const aiSeatState = {
+  busy: false,
+  prompt: '',
+  error: '',
+  preview: null,
+  prevSeatState: null,
+};
+
+function resolveSeatingStudentName(raw) {
+  const q = seatNorm(raw);
+  if (!q) return null;
+  for (const s of SEAT_STUDENTS) {
+    if (seatNorm(s) === q) return s;
+  }
+  for (const s of SEAT_STUDENTS) {
+    const full = seatNorm(SEAT_FULL_NAME[s] || '');
+    if (full && full === q) return s;
+  }
+  const matches = [];
+  for (const s of SEAT_STUDENTS) {
+    const sn = seatNorm(s);
+    const fn = seatNorm(SEAT_FULL_NAME[s] || '');
+    if (sn === q || sn.endsWith(' ' + q) || fn.endsWith(' ' + q) || fn.includes(q)) {
+      matches.push(s);
+    }
+  }
+  return matches.length === 1 ? matches[0] : (matches[0] || null);
+}
+
+function solveSeatingConstraints(currentSeats, constraints, lockedSet) {
+  const next = {
+    left: Array.isArray(currentSeats?.left) ? currentSeats.left.slice(0, 28) : new Array(28).fill(null),
+    right: Array.isArray(currentSeats?.right) ? currentSeats.right.slice(0, 28) : new Array(28).fill(null),
+  };
+  while (next.left.length < 28) next.left.push(null);
+  while (next.right.length < 28) next.right.push(null);
+
+  const locked = lockedSet instanceof Set ? lockedSet : new Set();
+  const pinnedIndices = new Set();
+  const slotKey = (side, idx) => `${side}:${idx}`;
+
+  const findInState = (st, name) => {
+    for (const side of ['left', 'right']) {
+      const idx = st[side].indexOf(name);
+      if (idx !== -1) return { side, idx };
+    }
+    return null;
+  };
+
+  for (const side of ['left', 'right']) {
+    for (let i = 0; i < 28; i++) {
+      if (next[side][i] && locked.has(next[side][i])) pinnedIndices.add(slotKey(side, i));
+    }
+  }
+
+  const placeAtList = Array.isArray(constraints?.placeAt) ? constraints.placeAt : [];
+  for (const p of placeAtList) {
+    const stu = resolveSeatingStudentName(p?.student);
+    const targetStu = resolveSeatingStudentName(p?.atStudent || p?.atStudentCurrentSeat);
+    if (!stu || !targetStu || locked.has(stu)) continue;
+    const targetPos = findInState(currentSeats, targetStu);
+    if (!targetPos || pinnedIndices.has(slotKey(targetPos.side, targetPos.idx))) continue;
+    const curPos = findInState(next, stu);
+    const displaced = next[targetPos.side][targetPos.idx];
+    if (curPos) next[curPos.side][curPos.idx] = displaced;
+    next[targetPos.side][targetPos.idx] = stu;
+    pinnedIndices.add(slotKey(targetPos.side, targetPos.idx));
+  }
+
+  const seen = new Set();
+  for (const side of ['left', 'right']) {
+    for (let i = 0; i < 28; i++) {
+      const name = next[side][i];
+      if (!name || !SEAT_STUDENTS.includes(name) || seen.has(name)) next[side][i] = null;
+      else seen.add(name);
+    }
+  }
+  const missing = SEAT_STUDENTS.filter(s => !seen.has(s));
+  for (const side of ['left', 'right']) {
+    for (let i = 0; i < 28 && missing.length; i++) {
+      if (!next[side][i] && !pinnedIndices.has(slotKey(side, i))) {
+        next[side][i] = missing.shift();
+      }
+    }
+  }
+
+  const frontRow = (Array.isArray(constraints?.frontRow) ? constraints.frontRow : [])
+    .map(resolveSeatingStudentName).filter(Boolean);
+  const sitTogether = (Array.isArray(constraints?.sitTogether) ? constraints.sitTogether : [])
+    .map(pair => Array.isArray(pair) ? pair.map(resolveSeatingStudentName).filter(Boolean) : [])
+    .filter(pair => pair.length >= 2);
+  const keepApart = (Array.isArray(constraints?.keepApart) ? constraints.keepApart : [])
+    .map(pair => Array.isArray(pair) ? pair.map(resolveSeatingStudentName).filter(Boolean) : [])
+    .filter(pair => pair.length >= 2);
+  const spreadGroups = (Array.isArray(constraints?.spreadGroups) ? constraints.spreadGroups : [])
+    .map(g => Array.isArray(g) ? g.map(resolveSeatingStudentName).filter(Boolean) : [])
+    .filter(g => g.length >= 2);
+
+  const posMap = st => {
+    const m = new Map();
+    for (const side of ['left', 'right']) {
+      for (let i = 0; i < 28; i++) {
+        if (st[side][i]) m.set(st[side][i], { side, row: Math.floor(i / 4), col: i % 4 });
+      }
+    }
+    return m;
+  };
+
+  const scoreState = st => {
+    const pm = posMap(st);
+    let penalty = 0;
+    for (const s of frontRow) {
+      const p = pm.get(s);
+      if (p && p.row !== 6) penalty += 120 + (6 - p.row) * 15;
+    }
+    for (const pair of sitTogether) {
+      for (let i = 0; i < pair.length - 1; i++) {
+        const a = pm.get(pair[i]), b = pm.get(pair[i + 1]);
+        if (!a || !b) continue;
+        if (a.side !== b.side || a.row !== b.row || Math.abs(a.col - b.col) !== 1) penalty += 200;
+      }
+    }
+    for (const pair of keepApart) {
+      for (let i = 0; i < pair.length; i++) {
+        for (let j = i + 1; j < pair.length; j++) {
+          const a = pm.get(pair[i]), b = pm.get(pair[j]);
+          if (!a || !b || a.side !== b.side) continue;
+          const dist = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+          if (a.row === b.row && Math.abs(a.col - b.col) <= 1) penalty += 220;
+          else if (dist <= 2) penalty += 90;
+        }
+      }
+    }
+    for (const grp of spreadGroups) {
+      for (let i = 0; i < grp.length; i++) {
+        for (let j = i + 1; j < grp.length; j++) {
+          const a = pm.get(grp[i]), b = pm.get(grp[j]);
+          if (!a || !b || a.side !== b.side) continue;
+          const dist = Math.abs(a.row - b.row) + Math.abs(a.col - b.col);
+          if (dist <= 1) penalty += 40;
+          else if (dist === 2) penalty += 15;
+        }
+      }
+    }
+    return penalty;
+  };
+
+  const movable = [];
+  for (const side of ['left', 'right']) {
+    for (let i = 0; i < 28; i++) {
+      if (!pinnedIndices.has(slotKey(side, i))) movable.push({ side, idx: i });
+    }
+  }
+
+  let bestScore = scoreState(next);
+  for (let step = 0; step < 1800 && bestScore > 0 && movable.length >= 2; step++) {
+    const a = movable[Math.floor(Math.random() * movable.length)];
+    const b = movable[Math.floor(Math.random() * movable.length)];
+    if (a === b) continue;
+    const tmp = next[a.side][a.idx];
+    next[a.side][a.idx] = next[b.side][b.idx];
+    next[b.side][b.idx] = tmp;
+    const sc = scoreState(next);
+    if (sc <= bestScore) bestScore = sc;
+    else {
+      next[b.side][b.idx] = next[a.side][a.idx];
+      next[a.side][a.idx] = tmp;
+    }
+  }
+
+  const finalMap = posMap(next);
+  const satTogether = sitTogether.filter(p => {
+    const a = finalMap.get(p[0]), b = finalMap.get(p[1]);
+    return a && b && a.side === b.side && a.row === b.row && Math.abs(a.col - b.col) === 1;
+  }).length;
+  const satApart = keepApart.filter(p => {
+    const a = finalMap.get(p[0]), b = finalMap.get(p[1]);
+    return a && b && (a.side !== b.side || Math.abs(a.row - b.row) + Math.abs(a.col - b.col) > 2);
+  }).length;
+
+  return {
+    seats: next,
+    statsText: `Đủ ${SEAT_STUDENTS.length} HS · Ngồi cạnh: ${satTogether}/${sitTogether.length} cặp · Tách xa: ${satApart}/${keepApart.length} cặp · Bàn đầu: ${frontRow.length} HS · Đổi chỗ: ${placeAtList.length}`,
+  };
+}
+
+async function aiParseSeatingConstraints(promptText) {
+  const roster = SEAT_STUDENTS.map(s => `${s} (${SEAT_FULL_NAME[s] || s})`).join(', ');
+  const curLeft = seatState.left.map((s, i) => s ? `L[r${Math.floor(i / 4)}c${i % 4}]=${s}` : '').filter(Boolean).join(', ');
+  const curRight = seatState.right.map((s, i) => s ? `R[r${Math.floor(i / 4)}c${i % 4}]=${s}` : '').filter(Boolean).join(', ');
+  const sys = 'Bạn là bộ phân tích yêu cầu xếp chỗ ngồi lớp học. Chỉ trả về đúng 1 JSON object hợp lệ (không markdown) theo schema: {"summary":string,"frontRow":string[],"placeAt":[{"student":string,"atStudent":string}],"sitTogether":string[][],"keepApart":string[][],"spreadGroups":string[][]}. Dùng đúng tên ngắn trong danh sách lớp. Lưu ý: r6 là bàn đầu gần Bảng/Bàn GV, r0 là cuối lớp.';
+  const usr = `DANH SÁCH LỚP (54 HS): ${roster}\nSƠ ĐỒ HIỆN TẠI: ${curLeft}; ${curRight}\nYÊU CẦU: ${promptText}`;
+
+  const res = await postToGas({
+    action: 'aiCall',
+    model: 'auto',
+    geminiBody: {
+      system_instruction: { parts: [{ text: sys }] },
+      contents: [{ role: 'user', parts: [{ text: usr }] }],
+      generationConfig: { temperature: 0.1, maxOutputTokens: 2048, responseMimeType: 'application/json' },
+    },
+  });
+  const inner = res?.data || res;
+  if (inner?.ok === false) throw new Error(inner.error || 'AI không phản hồi.');
+  const rawText = (inner?.candidates?.[0]?.content?.parts || []).filter(p => p && !p.thought).map(p => p.text || '').join('').trim();
+  const jsonStr = rawText.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+  const m = jsonStr.match(/\{[\s\S]*\}/);
+  if (!m) throw new Error('AI không trả về JSON hợp lệ.');
+  return JSON.parse(m[0]);
+}
+
+async function handleAiSeatRun() {
+  const el = document.getElementById('ai-seat-prompt');
+  const promptText = String(el ? el.value : aiSeatState.prompt).trim();
+  aiSeatState.prompt = promptText;
+  if (!promptText) {
+    aiSeatState.error = 'Vui lòng nhập yêu cầu xếp chỗ ngồi.';
+    render();
+    return;
+  }
+  aiSeatState.busy = true;
+  aiSeatState.error = '';
+  aiSeatState.preview = null;
+  render();
+  try {
+    const constraints = await aiParseSeatingConstraints(promptText);
+    const solved = solveSeatingConstraints(seatState, constraints, lockedStudents);
+    aiSeatState.preview = {
+      summary: constraints.summary || 'Đã phân tích xong yêu cầu xếp chỗ.',
+      statsText: solved.statsText,
+      seats: solved.seats,
+    };
+  } catch (err) {
+    aiSeatState.error = err?.message || 'Không thể gọi AI xếp chỗ. Vui lòng thử lại.';
+  } finally {
+    aiSeatState.busy = false;
+    render();
+  }
+}
+
+function handleAiSeatApply() {
+  if (!aiSeatState.preview?.seats) return;
+  aiSeatState.prevSeatState = cloneSeats(seatState);
+  seatState = cloneSeats(aiSeatState.preview.seats);
+  aiSeatState.preview = null;
+  closeModal();
+  markDirty();
+  render();
+  showToast('Đã áp dụng sơ đồ chỗ ngồi do AI xếp.', 'success');
+}
+
+function handleAiSeatUndo() {
+  if (!aiSeatState.prevSeatState) return;
+  seatState = cloneSeats(aiSeatState.prevSeatState);
+  aiSeatState.prevSeatState = null;
+  closeModal();
+  markDirty();
+  render();
+  showToast('Đã hoàn tác về sơ đồ trước khi AI xếp.', 'info');
 }
