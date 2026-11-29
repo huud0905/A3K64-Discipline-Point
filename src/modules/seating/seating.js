@@ -3388,8 +3388,7 @@ async function aiParseSeatingConstraints(promptText) {
   const sys = 'Bạn là bộ phân tích yêu cầu xếp chỗ ngồi lớp học. Chỉ trả về đúng 1 JSON object hợp lệ (không markdown) theo schema: {"summary":string,"frontRow":string[],"placeAt":[{"student":string,"atStudent":string}],"sitTogether":string[][],"keepApart":string[][],"spreadGroups":string[][]}. Dùng đúng tên ngắn trong danh sách lớp. Lưu ý: r6 là bàn đầu gần Bảng/Bàn GV, r0 là cuối lớp.';
   const usr = `DANH SÁCH LỚP (54 HS): ${roster}\nSƠ ĐỒ HIỆN TẠI: ${curLeft}; ${curRight}\nYÊU CẦU: ${promptText}`;
 
-  const res = await postToGas({
-    action: 'aiCall',
+  const res = await postToGas('aiCall', {
     model: 'auto',
     geminiBody: {
       system_instruction: { parts: [{ text: sys }] },
