@@ -1,7 +1,30 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
-  <script src="../assets/js/error-shield.js"></script>
+  <script>
+    (function () {
+      var r = document.documentElement;
+      var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+      var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+      var m = 'light';
+      try {
+        for (var i = 0; i < tk.length; i++) {
+          var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+          if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+        }
+        for (var j = 0; j < ak.length; j++) {
+          var a = localStorage.getItem(ak[j]); a = a ? a.trim() : '';
+          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) { r.style.setProperty('--desktop-accent', a); r.style.setProperty('--a3-accent', a); break; }
+        }
+      } catch (_) {}
+      var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+        ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      r.dataset.theme = d; r.setAttribute('data-theme', d);
+      r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+      r.style.colorScheme = d;
+    })();
+  </script>
+  <script src="../assets/js/error-shield.js?v=20261124-audited"></script>
 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -17,26 +40,27 @@
 
   <!-- Prefetch modules hay dùng -->
   <link rel="prefetch" href="../modules/scoreboard/scoreboard-window.html" as="document" />
-  <link rel="prefetch" href="../modules/scoreboard/scoreboard.js" as="script" />
-  <link rel="prefetch" href="../modules/scoreboard/scoreboard.css" as="style" />
+  <link rel="prefetch" href="../modules/scoreboard/scoreboard.js?v=20261124-audited" as="script" />
+  <link rel="prefetch" href="../modules/scoreboard/scoreboard.css?v=20261124-audited" as="style" />
 
   <!-- Chỉ load CSS desktop (không kéo mobile.css) -->
-  <link rel="stylesheet" href="desktop.css">
-  <link rel="stylesheet" href="desktop-fx.css">
-  <link rel="stylesheet" href="desktop-win11.css">
+  <link rel="stylesheet" href="desktop.css?v=20261124-audited">
+  <link rel="stylesheet" href="desktop-fx.css?v=20261124-audited">
+  <link rel="stylesheet" href="desktop-win11.css?v=20261124-audited">
+  <style>html,body{margin:0;background:#07111f;color:#f8fafc}html[data-theme="light"],[data-theme="light"] body{background:#f8fafc;color:#0f172a}</style>
 </head>
-<body style="margin:0;background:#07111f">
+<body>
 
-<div id="desktop-root" class="win-root theme-dark"></div>
+<div id="desktop-root" class="win-root"></div>
 
 <!-- Config dùng chung trước -->
-<script src="../assets/js/config.js"></script>
-<script src="../assets/js/class-config.js"></script>
-<script src="../assets/js/session.js"></script>
-<script src="../assets/js/ai-proxy.js"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
-<script src="../assets/js/premium-themes.js"></script>
+<script src="../assets/js/config.js?v=20261124-audited"></script>
+<script src="../assets/js/class-config.js?v=20261124-audited"></script>
+<script src="../assets/js/session.js?v=20261124-audited"></script>
+<script src="../assets/js/ai-proxy.js?v=20261124-audited"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
+<script src="../assets/js/premium-themes.js?v=20261124-audited"></script>
 <!-- Desktop shell -->
-<script src="desktop.js"></script>
+<script src="desktop.js?v=20261124-audited"></script>
 <script>
   (async function boot() {
     // Phiên dùng chung giữa các tab (session.js): sessionStorage → localStorage
@@ -64,6 +88,6 @@
   // Đăng xuất: thu hồi token ở máy chủ + báo mọi tab khác cùng về trang đăng nhập
   window.addEventListener('a3k64-logout', () => { A3K64Session.logout(); });
 </script>
-<script src="../assets/js/disable-context-menu.js"></script>
+<script src="../assets/js/disable-context-menu.js?v=20261124-audited"></script>
 </body>
 </html>

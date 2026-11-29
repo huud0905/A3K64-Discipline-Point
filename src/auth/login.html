@@ -1,7 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
-  <script src="../assets/js/error-shield.js"></script>
+  <script>
+    (function(){try{var raw=(localStorage.getItem('desktop-theme')||localStorage.getItem('a3k64-theme')||'dark').toLowerCase();var r=raw==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(raw==='light'?'light':'dark');document.documentElement.setAttribute('data-theme',r);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
+  </script>
+  <script src="../assets/js/error-shield.js?v=20261124-audited"></script>
 
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
@@ -443,9 +446,9 @@ body{
 #acc-blue{background:#2f6fed}#acc-violet{background:#7c3aed}#acc-pink{background:#db2777}
 #acc-green{background:#059669}#acc-amber{background:#d97706}#acc-red{background:#dc2626}
 </style>
-<script src="../assets/js/config.js"></script>
-<script src="../assets/js/class-config.js"></script>
-<script src="../assets/js/session.js"></script>
+<script src="../assets/js/config.js?v=20261124-audited"></script>
+<script src="../assets/js/class-config.js?v=20261124-audited"></script>
+<script src="../assets/js/session.js?v=20261124-audited"></script>
 <script>
 /* Đã có phiên (tab khác đang mở / đã "Ghi nhớ") → vào thẳng app, không bắt đăng nhập lại */
 A3K64Session.restore().then(function (u) { if (u) location.replace(A3K64Session.homeUrl()); });
@@ -1054,8 +1057,13 @@ document.getElementById('btn-submit-login').addEventListener('click', function(e
       // Phiên dùng chung giữa các tab (xem assets/js/session.js):
       //  • tick "Ghi nhớ" → localStorage 7 ngày (sống qua việc đóng trình duyệt)
       //  • không tick     → sessionStorage; tab mới mở vẫn xin được phiên từ tab đang mở
-      A3K64Session.save({ user: userObject, token: sessionToken, remember: remember });
-      // Kick off prefetch song song ngay (không await — không block chuyển trang).
+      A3K64Session.save({
+        user: userObject,
+        token: sessionToken,
+        remember: remember,
+        personalization: json.data.personalization,
+        personalizationUpdatedAt: json.data.personalizationUpdatedAt
+      });      // Kick off prefetch song song ngay (không await — không block chuyển trang).
       // A3K64Preload ghi thẳng vào các cache key mà desktop.js/scoreboard.js/
       // seating.js/profile.js đọc, nên khi desktop.html render xong sẽ có sẵn data.
       if (window.A3K64Preload) {
@@ -1088,7 +1096,7 @@ document.getElementById('btn-submit-login').addEventListener('click', function(e
     });
 });
 </script>
-<script src="../assets/js/preload.js"></script>
-<script src="../assets/js/disable-context-menu.js"></script>
+<script src="../assets/js/preload.js?v=20261124-audited"></script>
+<script src="../assets/js/disable-context-menu.js?v=20261124-audited"></script>
 </body>
 </html>

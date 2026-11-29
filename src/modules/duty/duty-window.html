@@ -1,18 +1,41 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
+<script>
+  (function () {
+    var r = document.documentElement;
+    var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+    var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+    var m = 'light';
+    try {
+      for (var i = 0; i < tk.length; i++) {
+        var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+        if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+      }
+      for (var j = 0; j < ak.length; j++) {
+        var a = localStorage.getItem(ak[j]); a = a ? a.trim() : '';
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) { r.style.setProperty('--desktop-accent', a); r.style.setProperty('--a3-accent', a); break; }
+      }
+    } catch (_) {}
+    var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+      ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    r.dataset.theme = d; r.setAttribute('data-theme', d);
+    r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+    r.style.colorScheme = d;
+  })();
+</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Trực nhật — 12A3</title>
-<script src="../../assets/js/session.js"></script>
+<script src="../../assets/js/session.js?v=20261124-audited"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-<link rel="stylesheet" href="../../assets/js/tokens.css" />
-<link rel="stylesheet" href="../../assets/css/a3k64-shared.css" />
-<link rel="stylesheet" href="duty.css" />
+<link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+<link rel="stylesheet" href="../../assets/css/a3k64-shared.css?v=20261124-audited" />
+<link rel="stylesheet" href="duty.css?v=20261124-audited" />
 <style>
   html, body { height:100%; margin:0; padding:0; }
   #duty-root { height:100%; }
@@ -26,28 +49,37 @@
     (function () {
       function readMode() {
         try {
-          const raw = (localStorage.getItem('a3k64-theme') || localStorage.getItem('desktop-theme') ||
-            localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || 'dark').toLowerCase();
-          return ['dark', 'light', 'auto'].includes(raw) ? raw : 'dark';
-        } catch (e) { return 'dark'; }
+          const raw = (localStorage.getItem('desktop-theme') || localStorage.getItem('login-theme') ||
+            localStorage.getItem('login-theme-mode') || localStorage.getItem('theme-mode') ||
+            localStorage.getItem('theme') || localStorage.getItem('a3k64-theme') || 'light').toLowerCase();
+          if (['auto','system'].includes(raw)) return 'auto';
+          return ['dark','toi','tối'].includes(raw) ? 'dark' : 'light';
+        } catch (e) { return 'light'; }
       }
-      function apply() {
-        const mode = readMode();
-        const resolved = mode === 'auto'
+      function apply(forced) {
+        const mode = forced ? String(forced).trim().toLowerCase() : readMode();
+        const resolved = (mode === 'auto' || mode === 'system')
           ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : mode;
+          : (['dark','toi','tối'].includes(mode) ? 'dark' : 'light');
+        document.documentElement.dataset.theme = resolved;
         document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.classList.toggle('dark', resolved === 'dark');
+        document.documentElement.classList.toggle('theme-light', resolved === 'light');
       }
       apply();
-      window.addEventListener('storage', apply);
-      window.addEventListener('desktop-theme-change', apply);
-      window.addEventListener('appearance-change', apply);
+      window.addEventListener('storage', () => apply());
+      window.addEventListener('desktop-theme-change', () => apply());
+      window.addEventListener('appearance-change', () => apply());
+      window.addEventListener('message', (e) => {
+        if (!e.data) return;
+        if ((e.data.type === 'a3-accent-sync' || e.data.type === 'a3k64-theme-change' || e.data.type === 'theme_change') && e.data.theme) apply(e.data.theme);
+      });
     })();
   </script>
-  <script src="../../assets/js/config.js"></script>
-  <script src="../../assets/js/notify.js"></script>
-  <script src="../../assets/js/esc.js"></script>
-  <script src="duty.js"></script>
+  <script src="../../assets/js/config.js?v=20261124-audited"></script>
+  <script src="../../assets/js/notify.js?v=20261124-audited"></script>
+  <script src="../../assets/js/esc.js?v=20261124-audited"></script>
+  <script src="duty.js?v=20261124-audited"></script>
   <script>
     (function () {
       var S = window.A3K64Session;

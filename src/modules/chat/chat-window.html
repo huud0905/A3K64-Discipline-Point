@@ -1,17 +1,40 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
+<script>
+  (function () {
+    var r = document.documentElement;
+    var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+    var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+    var m = 'light';
+    try {
+      for (var i = 0; i < tk.length; i++) {
+        var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+        if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+      }
+      for (var j = 0; j < ak.length; j++) {
+        var a = localStorage.getItem(ak[j]); a = a ? a.trim() : '';
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) { r.style.setProperty('--desktop-accent', a); r.style.setProperty('--a3-accent', a); break; }
+      }
+    } catch (_) {}
+    var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+      ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    r.dataset.theme = d; r.setAttribute('data-theme', d);
+    r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+    r.style.colorScheme = d;
+  })();
+</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
 <title>Aris — Trợ lý AI</title>
-<script src="../../assets/js/session.js"></script>
+<script src="../../assets/js/session.js?v=20261124-audited"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="../../assets/js/tokens.css" />
-<link rel="stylesheet" href="../../assets/css/a3k64-shared.css" />
-<link rel="stylesheet" href="chat.css" />
+<link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+<link rel="stylesheet" href="../../assets/css/a3k64-shared.css?v=20261124-audited" />
+<link rel="stylesheet" href="chat.css?v=20261124-audited" />
 </head>
 <body>
   <div id="cx-root"><div class="a3k-bg" aria-hidden="true"><i></i><i></i></div></div>
@@ -34,33 +57,43 @@
     (function () {
       function readMode() {
         try {
-          var raw = (localStorage.getItem('a3k64-theme') || localStorage.getItem('desktop-theme') ||
-            localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || 'dark').toLowerCase();
-          return ['dark', 'light', 'auto'].indexOf(raw) >= 0 ? raw : 'dark';
-        } catch (e) { return 'dark'; }
+          var raw = (localStorage.getItem('desktop-theme') || localStorage.getItem('login-theme') ||
+            localStorage.getItem('login-theme-mode') || localStorage.getItem('theme-mode') ||
+            localStorage.getItem('theme') || localStorage.getItem('a3k64-theme') || 'light').toLowerCase();
+          if (['auto','system'].indexOf(raw) >= 0) return 'auto';
+          return ['dark','toi','tối'].indexOf(raw) >= 0 ? 'dark' : 'light';
+        } catch (e) { return 'light'; }
       }
-      function apply() {
-        var mode = readMode();
-        var resolved = mode === 'auto'
+      function apply(forced) {
+        var mode = forced ? String(forced).trim().toLowerCase() : readMode();
+        var resolved = (mode === 'auto' || mode === 'system')
           ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : mode;
+          : (['dark','toi','tối'].indexOf(mode) >= 0 ? 'dark' : 'light');
+        document.documentElement.dataset.theme = resolved;
         document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.classList.toggle('dark', resolved === 'dark');
+        document.documentElement.classList.toggle('theme-light', resolved === 'light');
         try {
           var acc = localStorage.getItem('desktop-accent') || localStorage.getItem('desktop-accent-color');
           if (acc && /^#[0-9a-f]{3,8}$/i.test(acc)) document.documentElement.style.setProperty('--desktop-accent', acc);
         } catch (e) {}
       }
       apply();
-      window.addEventListener('storage', apply);
-      window.addEventListener('desktop-theme-change', apply);
-      window.addEventListener('appearance-change', apply);
+      window.addEventListener('storage', function(){ apply(); });
+      window.addEventListener('desktop-theme-change', function(){ apply(); });
+      window.addEventListener('appearance-change', function(){ apply(); });
+      window.addEventListener('message', function(e){
+        if (!e.data) return;
+        if ((e.data.type === 'a3-accent-sync' || e.data.type === 'a3k64-theme-change' || e.data.type === 'theme_change') && e.data.theme) apply(e.data.theme);
+      });
     })();
   </script>
-  <script src="../../assets/js/config.js"></script>
-  <script src="../../assets/js/class-config.js"></script>
-  <script src="../../assets/js/ai-proxy.js"></script>   <!-- gói đang dùng + bảng nâng cấp (A3AI) -->
-  <script src="chat-skills.js"></script>   <!-- thư viện skill dựng sẵn -->
-  <script src="../../assets/js/esc.js"></script>
-  <script src="chat.js?v=20261119-pdf-idb"></script>  <script src="../../assets/js/touch-scroll-fix.js"></script>   <!-- iOS/Android WebView: cuộn được trong iframe -->
+  <script src="../../assets/js/config.js?v=20261124-audited"></script>
+  <script src="../../assets/js/class-config.js?v=20261124-audited"></script>
+  <script src="../../assets/js/ai-proxy.js?v=20261124-audited"></script>   <!-- gói đang dùng + bảng nâng cấp (A3AI) -->
+  <script src="chat-skills.js?v=20261124-audited"></script>   <!-- thư viện skill dựng sẵn -->
+  <script src="../../assets/js/esc.js?v=20261124-audited"></script>
+
+  <script src="chat.js?v=20261124-audited"></script>
 </body>
 </html>

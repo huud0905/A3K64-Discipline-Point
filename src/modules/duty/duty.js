@@ -56,15 +56,34 @@
     style.setProperty('--a3-accent-contrast', luminance > .179 ? '#000000' : '#ffffff');
   }
 
+  function applyModuleTheme(rawTheme) {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const raw = String(rawTheme || localStorage.getItem('desktop-theme') || localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || localStorage.getItem('a3k64-theme') || 'light').trim().toLowerCase();
+    const resolved = (raw === 'auto' || raw === 'system')
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : (['dark', 'toi', 'tối'].includes(raw) ? 'dark' : 'light');
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
+    document.documentElement.classList.toggle('theme-light', resolved === 'light');
+    document.documentElement.style.colorScheme = resolved;
+  }
+
   apply(read());
   window.addEventListener('message', event => {
-    if (event.origin !== location.origin) return;
+    if (event.origin && event.origin !== 'null' && typeof location !== 'undefined' && location.origin && location.origin !== 'null' && event.origin !== location.origin) return;
     const data = event.data;
-    if (!data || !['a3-accent-sync', 'a3k64-accent-sync'].includes(data.type)) return;
-    apply(data.accent || data.color);
+    if (!data) return;
+    if (['a3-accent-sync', 'a3k64-accent-sync'].includes(data.type)) {
+      if (data.accent || data.color) apply(data.accent || data.color);
+      if (data.theme) applyModuleTheme(data.theme);
+    } else if (data.type === 'a3k64-theme-change' || data.type === 'theme_change') {
+      if (data.theme) applyModuleTheme(data.theme);
+    }
   });
   window.addEventListener('storage', event => {
     if (event.key === null || keys.includes(event.key)) apply(read());
+    if (event.key === null || ['desktop-theme', 'login-theme', 'login-theme-mode', 'theme-mode', 'theme', 'a3k64-theme'].includes(event.key)) applyModuleTheme();
   });
 })();
 

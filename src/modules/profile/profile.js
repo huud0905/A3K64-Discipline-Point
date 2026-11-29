@@ -263,19 +263,59 @@ let tabFilters = {};    // key → filter string
 function newTabKey() { return `tab-${Date.now()}-${Math.random().toString(36).slice(2)}`; }
 
 function getUser() {
+  if (window.A3K64Session && typeof window.A3K64Session.getUser === 'function') {
+    const su = window.A3K64Session.getUser();
+    if (su && typeof su === 'object' && Object.keys(su).length) return su;
+  }
   try { return JSON.parse(sessionStorage.getItem('a3k64-user') || localStorage.getItem('a3k64-user') || 'null') || {}; } catch { return {}; }
 }
 
 function currentUserStudent() {
   const u = getUser();
-  const id = u.studentId || u.student_id;
-  if (id) {
-    const student = DATA.students.find(s => String(s.id) === String(id));
-    if (student) return student;
+  if (!u || !DATA.students || !DATA.students.length) return null;
+
+  // Bước 1: Khớp theo studentId / student_id
+  const sid = u.studentId || u.student_id;
+  if (sid) {
+    const byId = DATA.students.find(s => String(s.id || s.studentId || '') === String(sid));
+    if (byId) return byId;
   }
+
+  // Bước 2: Khớp theo họ tên (fullName / displayName / name)
+  const names = [u.fullName, u.displayName, u.name].filter(Boolean);
+  for (const n of names) {
+    const rawTrim = String(n).trim().replace(/\s+/g, ' ');
+    const nfcTrim = rawTrim.normalize('NFC').toLowerCase();
+    // 2a. Khớp chính xác (NFC, chữ thường)
+    const exact = DATA.students.find(s => {
+      const sName = String(s.fullName || s.name || s.hoTen || '').trim().replace(/\s+/g, ' ').normalize('NFC').toLowerCase();
+      return sName && sName === nfcTrim;
+    });
+    if (exact) return exact;
+
+    // 2b. Khớp không dấu
+    const normName = normalize(n);
+    if (normName) {
+      const byNorm = DATA.students.find(s => {
+        const sName = normalize(s.fullName || s.name || s.hoTen || '');
+        return sName && sName === normName;
+      });
+      if (byNorm) return byNorm;
+    }
+  }
+
+  // Bước 3: Khớp theo username / phone / email
+  const userKeys = [u.username, u.phone, u.email].filter(Boolean).map(x => String(x).trim().toLowerCase());
+  for (const uk of userKeys) {
+    const byKey = DATA.students.find(s => {
+      const keys = [s.username, s.phone, s.phoneSelf, s.phone_self, s.email].filter(Boolean).map(x => String(x).trim().toLowerCase());
+      return keys.includes(uk);
+    });
+    if (byKey) return byKey;
+  }
+
   return null;
 }
-
 function openStudent(id, week) {
   if (DATA.source === 'loading' || !DATA.students.length) return;
   const s = id ? DATA.students.find(x => x.id === id) : currentUserStudent();
@@ -1062,8 +1102,9 @@ function initAccentSync() {
   window.addEventListener('message', e => {
     if (!e.data) return;
     if (e.data.type === 'a3-accent-sync' || e.data.type === 'a3k64-accent-sync') {
-      const hex = e.data.color;
+      const hex = e.data.accent || e.data.color;
       if (hex && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) applyAccentVars(computeAccentVars(hex));
+      if (e.data.theme && typeof applyTheme === 'function') applyTheme(e.data.theme);
     }
   });
 }
@@ -1072,23 +1113,36 @@ function initAccentSync() {
 function readThemeMode() {
   try {
     const raw = (
-      localStorage.getItem('a3k64-theme')   ||
       localStorage.getItem('desktop-theme') ||
       localStorage.getItem('login-theme')   ||
+      localStorage.getItem('login-theme-mode') ||
       localStorage.getItem('theme-mode')    ||
-      'dark'
+      localStorage.getItem('theme')         ||
+      localStorage.getItem('a3k64-theme')   ||
+      'light'
     ).toLowerCase();
     const map = { light: 'light', sang: 'light', 'sáng': 'light', dark: 'dark', toi: 'dark', 'tối': 'dark' };
-    if (raw === 'auto') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-    return map[raw] || 'dark';
-  } catch { return 'dark'; }
+    if (raw === 'auto' || raw === 'system') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    return map[raw] || 'light';
+  } catch { return 'light'; }
 }
 
 function applyTheme(mode) {
   try {
-    const isLight = (mode || readThemeMode()) === 'light';
-    document.documentElement.setAttribute('data-theme', isLight ? 'light' : 'dark');
-    document.body.className = isLight ? 'theme-light' : '';
+    const raw = String(mode || readThemeMode()).trim().toLowerCase();
+    const resolved = raw === 'auto' || raw === 'system'
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : (['dark', 'toi', 'tối'].includes(raw) ? 'dark' : 'light');
+    const isLight = resolved === 'light';
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.classList.toggle('dark', !isLight);
+    document.documentElement.classList.toggle('theme-light', isLight);
+    document.documentElement.style.colorScheme = resolved;
+    if (document.body) {
+      document.body.classList.toggle('theme-light', isLight);
+      document.body.classList.toggle('dark', !isLight);
+    }
   } catch {}
   // accent sync đã được xử lý bởi initAccentSync()
 }
@@ -1159,12 +1213,16 @@ applyTheme();
 
   // Nếu URL có ?studentId= (mở từ scoreboard fallback) → mở thẳng học sinh đó
   const urlStudentId = new URLSearchParams(location.search).get('studentId');
+  const curStudent = currentUserStudent();
+  const u = getUser();
+  const isManager = ['gvcn', 'admin', 'lop_truong', 'to_truong', 'scorer', 'superadmin'].includes(String(u?.role || '').toLowerCase());
+
   if (urlStudentId) {
     openStudent(urlStudentId, latestWeek());
   } else if (DATA.source === 'gas' && tabs.length && tabs[0].kind === 'new') {
-    if (currentUserStudent()) {
-      openStudent(null, latestWeek());
-    } else {
+    if (curStudent) {
+      openStudent(curStudent.id, latestWeek());
+    } else if (!isManager) {
       tabs = [];
       activeKey = '';
     }
@@ -1173,7 +1231,6 @@ applyTheme();
   const main = document.getElementById('main');
   if (main) main.innerHTML = '';
   syncTabs();
-  if (DATA.source === 'gas' && !urlStudentId && !currentUserStudent() && main) {
+  if (DATA.source === 'gas' && !urlStudentId && !curStudent && !isManager && main) {
     main.innerHTML = '<div class="p-empty">Tài khoản chưa liên kết hồ sơ học sinh</div>';
-  }
-})();
+  }})();

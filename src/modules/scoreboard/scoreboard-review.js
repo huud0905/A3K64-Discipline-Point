@@ -641,58 +641,30 @@ QUY TẮC:
   }
 
   /* ──────────────────────────────────────────────────────
-     TOOLBAR BUTTON (delegation — scoreboard.js dùng innerHTML)
+     BIND EVENT vào nút #sb-ai-btn-review đã có sẵn trong #sb-ai-popover
   ────────────────────────────────────────────────────── */
-  function _bindToolbarButton() {
-    document.addEventListener('click', e => {
-      if (e.target.closest?.('.toolbar-button.review')) {
+  (function _bindReviewBtn() {
+    function doInit() {
+      const btn = document.getElementById('sb-ai-btn-review');
+      if (!btn || btn.dataset.reviewBound) return;
+      btn.dataset.reviewBound = '1';
+      btn.addEventListener('click', function(e) {
         e.preventDefault();
         e.stopPropagation();
         _openModal();
-      }
-    });
-  }
-
-  /* ──────────────────────────────────────────────────────
-     INJECT TOOLBAR BUTTON vào scoreboard.js
-     Bổ sung nút "Nhận xét" ngay sau nút "Chụp ảnh" (camera)
-     bằng cách patch hàm render gốc.
-  ────────────────────────────────────────────────────── */
-  function _patchToolbar() {
-    // Observe DOM: chờ .toolbar-actions xuất hiện rồi thêm nút
-    const tryInject = () => {
-      const bars = document.querySelectorAll('.toolbar-actions');
-      bars.forEach(bar => {
-        if (bar.querySelector('.toolbar-button.review')) return; // đã có
-        const cameraBtn = bar.querySelector('.toolbar-button.camera');
-        if (!cameraBtn) return;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'toolbar-button review';
-        btn.title = 'Nhận xét';
-        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
-          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-          <polyline points="14 2 14 8 20 8"/>
-          <line x1="16" y1="13" x2="8" y2="13"/>
-          <line x1="16" y1="17" x2="8" y2="17"/>
-          <polyline points="10 9 9 9 8 9"/>
-        </svg><span class="tb-label">Nhận xét</span>`;
-        cameraBtn.insertAdjacentElement('afterend', btn);
       });
-    };
-
-    // Chạy ngay + observe mutation (vì scoreboard.js re-render toàn bộ)
-    tryInject();
-    const obs = new MutationObserver(tryInject);
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', doInit);
+    } else {
+      doInit();
+    }
+  })();
 
   /* ──────────────────────────────────────────────────────
      CSS
   ────────────────────────────────────────────────────── */
-  function _injectCSS() {
-    if (document.getElementById('a3-review-css')) return;
+  function _injectCSS() {    if (document.getElementById('a3-review-css')) return;
     const st = document.createElement('style');
     st.id = 'a3-review-css';
     st.textContent = `
@@ -970,6 +942,7 @@ QUY TẮC:
   /* ──────────────────────────────────────────────────────
      INIT
   ────────────────────────────────────────────────────── */
+
   _injectCSS();
 
   // Mount point
@@ -978,9 +951,6 @@ QUY TẮC:
     div.id = ROOT_ID;
     document.body.appendChild(div);
   }
-
-  _bindToolbarButton();
-  _patchToolbar();
 
   // Expose
   window.openReviewModal = _openModal;

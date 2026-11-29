@@ -443,6 +443,20 @@
     } catch (_) {}
   }
 
+  function applyAdminTheme(rawTheme) {
+    try {
+      const raw = String(rawTheme || localStorage.getItem('desktop-theme') || localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || localStorage.getItem('a3k64-theme') || 'light').trim().toLowerCase();
+      const resolved = (raw === 'auto' || raw === 'system')
+        ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : (['dark', 'toi', 'tối'].includes(raw) ? 'dark' : 'light');
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.classList.toggle('dark', resolved === 'dark');
+      document.documentElement.classList.toggle('theme-light', resolved === 'light');
+      document.documentElement.style.colorScheme = resolved;
+    } catch (_) {}
+  }
+
   window.addEventListener('message', e => {
     try {
       const data = e.data;
@@ -456,6 +470,9 @@
           } catch (_) {}
           applyAdminAccent();
         }
+        if (data.theme) applyAdminTheme(data.theme);
+      } else if (data.type === 'a3k64-theme-change' || data.type === 'theme_change') {
+        if (data.theme) applyAdminTheme(data.theme);
       }
     } catch (_) {}
   });
@@ -463,6 +480,9 @@
   window.addEventListener('storage', e => {
     if (!e.key || ['desktop-accent', 'desktop-accent-color', 'accent-color', 'accent', 'login-accent', 'a3k64-accent'].includes(e.key)) {
       applyAdminAccent();
+    }
+    if (!e.key || ['desktop-theme', 'login-theme', 'login-theme-mode', 'theme-mode', 'theme', 'a3k64-theme'].includes(e.key)) {
+      applyAdminTheme();
     }
   });
 

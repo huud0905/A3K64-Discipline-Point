@@ -666,40 +666,29 @@ Ví dụ: "xoá điểm trừ không ghi bài của Đức Anh thứ 3 tiết 2 
   }, true);
 
   /* ----------------------------------------------------------
-     Nút "Xoá bằng AI" trên thanh công cụ (cạnh nút Tự tính điểm)
+     BIND EVENT vào nút #sb-ai-btn-delete đã có sẵn trong #sb-ai-popover
   ---------------------------------------------------------- */
-  function _inject() {
-    if (!_canUse()) return;
-    document.querySelectorAll('.toolbar-actions').forEach(bar => {
-      if (bar.querySelector('.toolbar-button.ai-delete')) return;
-      const anchor = bar.querySelector('.toolbar-button.auto');
-      if (!anchor) return;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'toolbar-button ai-delete';
-      btn.title = 'Xoá điểm bằng AI (AI đọc yêu cầu, hệ thống tìm trong dữ liệu để bạn xác nhận)';
-      btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
-        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-        <path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg><span class="tb-label">Xoá bằng AI</span>`;
-      anchor.insertAdjacentElement('afterend', btn);
-    });
-  }
-  let _raf = 0;
-  function _schedule() { if (_raf) return; _raf = requestAnimationFrame(() => { _raf = 0; _inject(); }); }
-
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest?.('.toolbar-button.ai-delete');
-    if (!b) return;
-    e.preventDefault(); e.stopPropagation();
-    _open();
-  });
+  (function _bindDeleteBtn() {
+    function doInit() {
+      const btn = document.getElementById('sb-ai-btn-delete');
+      if (!btn || btn.dataset.deleteBound) return;
+      btn.dataset.deleteBound = '1';
+      btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        _open();
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', doInit);
+    } else {
+      doInit();
+    }
+  })();
 
   function _boot() {
     _injectCSS();
-    new MutationObserver(_schedule).observe(document.getElementById('scoreboard-root') || document.body, { childList: true, subtree: true });
-    _inject();
   }
-
   /* ----------------------------------------------------------
      CSS
   ---------------------------------------------------------- */
@@ -772,6 +761,7 @@ Ví dụ: "xoá điểm trừ không ghi bài của Đức Anh thứ 3 tiết 2 
 `;
     document.head.appendChild(st);
   }
+
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _boot);
   else _boot();

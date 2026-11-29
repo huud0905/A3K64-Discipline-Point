@@ -1,19 +1,55 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var themeKeys = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+    var accentKeys = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+    var mode = 'light';
+    try {
+      for (var i = 0; i < themeKeys.length; i++) {
+        var value = localStorage.getItem(themeKeys[i]);
+        value = value ? value.trim().toLowerCase() : '';
+        if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(value) >= 0) {
+          mode = value;
+          break;
+        }
+      }
+      for (var j = 0; j < accentKeys.length; j++) {
+        var accent = localStorage.getItem(accentKeys[j]);
+        accent = accent ? accent.trim() : '';
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) {
+          root.style.setProperty('--desktop-accent', accent);
+          root.style.setProperty('--a3-accent', accent);
+          break;
+        }
+      }
+    } catch (_) {}
+    var resolved = ['dark','toi','tối'].indexOf(mode) >= 0 ? 'dark' :
+      (mode === 'auto' || mode === 'system') && window.matchMedia &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    root.dataset.theme = resolved;
+    root.setAttribute('data-theme', resolved);
+    root.classList.toggle('dark', resolved === 'dark');
+    root.classList.toggle('theme-dark', resolved === 'dark');
+    root.classList.toggle('theme-light', resolved === 'light');
+    root.style.colorScheme = resolved;
+  })();
+</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Tổng kết</title>
-<script src="../../assets/js/session.js"></script>
+<script src="../../assets/js/session.js?v=20261124-audited"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-<link rel="stylesheet" href="../../assets/js/tokens.css" />
-<link rel="stylesheet" href="../../assets/css/a3k64-shared.css" />
-<link rel="stylesheet" href="summary.css" />
-<link rel="stylesheet" href="summary-fx.css" />
+<link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+<link rel="stylesheet" href="../../assets/css/a3k64-shared.css?v=20261124-audited" />
+<link rel="stylesheet" href="summary.css?v=20261124-audited" />
+<link rel="stylesheet" href="summary-fx.css?v=20261124-audited" />
 <style>
   html, body { height:100%; margin:0; padding:0; }
   [hidden] { display:none !important; }
@@ -35,39 +71,13 @@
         });
       } catch(e) {}
     }
-
-    // Theme + màu nhấn: đọc trước khi render để không nháy sáng — cùng key với duty/seating/settings.
-    (function () {
-      function readMode() {
-        try {
-          var raw = (localStorage.getItem('a3k64-theme') || localStorage.getItem('desktop-theme') ||
-            localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || 'dark').toLowerCase();
-          return ['dark', 'light', 'auto'].indexOf(raw) >= 0 ? raw : 'dark';
-        } catch (e) { return 'dark'; }
-      }
-      function apply() {
-        var mode = readMode();
-        var resolved = mode === 'auto'
-          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : mode;
-        document.documentElement.setAttribute('data-theme', resolved);
-        try {
-          var acc = localStorage.getItem('desktop-accent') || localStorage.getItem('desktop-accent-color');
-          if (acc && /^#[0-9a-f]{3,8}$/i.test(acc)) document.documentElement.style.setProperty('--desktop-accent', acc);
-        } catch (e) {}
-      }
-      apply();
-      window.addEventListener('storage', apply);
-      window.addEventListener('desktop-theme-change', apply);
-      window.addEventListener('appearance-change', apply);
-    })();
   </script>
-  <script src="../../assets/js/config.js"></script>
-  <script src="../../assets/js/class-config.js"></script>
-  <script src="../../assets/js/ai-proxy.js"></script>   <!-- gói đang dùng + bảng nâng cấp (A3AI) -->
-  <script src="../../assets/js/esc.js"></script>
-  <script src="summary.js"></script>
-  <script src="summary-charts.js"></script>
-  <script src="summary-fx.js"></script>
+  <script src="../../assets/js/config.js?v=20261124-audited"></script>
+  <script src="../../assets/js/class-config.js?v=20261124-audited"></script>
+  <script src="../../assets/js/ai-proxy.js?v=20261124-audited"></script>   <!-- gói đang dùng + bảng nâng cấp (A3AI) -->
+  <script src="../../assets/js/esc.js?v=20261124-audited"></script>
+  <script src="summary.js?v=20261124-audited"></script>
+  <script src="summary-charts.js?v=20261124-audited"></script>
+  <script src="summary-fx.js?v=20261124-audited"></script>
 </body>
 </html>

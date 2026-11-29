@@ -154,9 +154,6 @@
 /* Tự động áp cho mọi .primary button, seat-btn-save, create-week */
 .da-btn.primary,
 .sm-btn.primary,
-.seat-tools button.primary,
-.seat-btn-save,
-.seat-btn-edit.active,
 .create-week-button,
 .a3k-btn-grad {
   background: linear-gradient(
@@ -175,9 +172,6 @@
 }
 .da-btn.primary:hover:not(:disabled),
 .sm-btn.primary:hover:not(:disabled),
-.seat-tools button.primary:hover:not(:disabled),
-.seat-btn-save:hover:not(:disabled),
-.seat-btn-edit.active:hover:not(:disabled),
 .create-week-button:hover:not(:disabled),
 .a3k-btn-grad:hover:not(:disabled) {
   filter: brightness(1.1) !important;
@@ -187,12 +181,38 @@
 }
 .da-btn.primary:active,
 .sm-btn.primary:active,
-.seat-tools button.primary:active,
-.seat-btn-save:active,
 .create-week-button:active,
 .a3k-btn-grad:active {
   transform: scale(.98) translateY(0) !important;
   filter: brightness(.98) !important;
+}
+
+.seat-tools button.primary,
+.seat-btn-save,
+.seat-btn-edit.active {
+  background: var(--a3-accent, var(--seat-accent, #14b8a6));
+  border-color: var(--a3-accent, var(--seat-accent, #14b8a6));
+  color: var(--a3-accent-contrast, #fff);
+  box-shadow:
+    0 6px 18px -8px color-mix(in srgb, var(--a3-accent, var(--seat-accent, #14b8a6)) 85%, transparent);
+  transition:
+    transform var(--a3k-dur) var(--a3k-ease),
+    filter    var(--a3k-dur),
+    box-shadow var(--a3k-dur);
+}
+.seat-tools button.primary:hover:not(:disabled),
+.seat-btn-save:hover:not(:disabled),
+.seat-btn-edit.active:hover:not(:disabled) {
+  background: var(--a3-accent-hover, var(--a3-accent, var(--seat-accent, #14b8a6)));
+  border-color: var(--a3-accent-hover, var(--a3-accent, var(--seat-accent, #14b8a6)));
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 28px -10px color-mix(in srgb, var(--a3-accent, var(--seat-accent, #14b8a6)) 90%, transparent);
+}
+.seat-tools button.primary:active,
+.seat-btn-save:active {
+  transform: scale(.98) translateY(0);
+  filter: brightness(.98);
 }
 
 /* ── Hover lift + accent border cho button thường ─────────── */
@@ -207,10 +227,10 @@
 }
 .da-btn:not(.primary):not(.danger):not(:disabled):hover,
 .sm-btn:not(.primary):not(:disabled):hover,
-.seat-tools button:not(.primary):not(.seat-btn-save):not(.seat-btn-edit):not(:disabled):hover {
+.seat-tools button:not(.primary):not(.seat-btn-save):not(.seat-btn-edit):not(#btn-publish):not(#btn-random):not(:disabled):hover {
   transform: translateY(-1px) !important;
   border-color:
-    color-mix(in srgb, var(--accent, #14b8a6) 38%,
+    color-mix(in srgb, var(--a3-accent, var(--accent, #14b8a6)) 38%,
     var(--border, #263244)) !important;
   box-shadow: 0 4px 12px -6px rgba(0,0,0,.3) !important;
 }

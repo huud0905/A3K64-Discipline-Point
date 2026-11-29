@@ -32,7 +32,16 @@
     el.__wkScrollFixed = true;
     // Bổ sung cấu hình cuộn tự nhiên
     el.style.webkitOverflowScrolling = 'touch';
-    el.style.touchAction = 'pan-y'; 
+    var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+    var existingTA = (el.style.touchAction || (cs && cs.touchAction) || '').trim();
+    var isHorizontal = (el.classList && el.classList.contains('seat-board-wrap')) ||
+      (cs && (cs.overflowX === 'auto' || cs.overflowX === 'scroll')) ||
+      existingTA.indexOf('pan-x') !== -1;
+    if (isHorizontal) {
+      el.style.touchAction = existingTA.indexOf('pan-x') !== -1 ? existingTA : 'pan-x pan-y';
+    } else {
+      el.style.touchAction = 'pan-y';
+    }
     if (!el.style.overscrollBehavior) {
       el.style.overscrollBehavior = 'contain';
     }

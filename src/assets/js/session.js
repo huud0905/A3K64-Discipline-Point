@@ -44,9 +44,74 @@
   }
   function sget(key) { try { return sessionStorage.getItem(key); } catch (e) { return null; } }
 
+  var TAB_ID = 'tab_' + Math.random().toString(36).slice(2) + '_' + Date.now();
+  var _isApplyingPrefs = false;
+  var _lastSyncedPrefsSig = '';
   var channel = null;
   try { if (typeof BroadcastChannel !== 'undefined') channel = new BroadcastChannel('a3k64-auth'); } catch (e) {}
   function post(msg) { try { if (channel) channel.postMessage(msg); } catch (e) {} }
+
+  function applySyncedUiPrefs(p, updatedAt) {
+    if (_isApplyingPrefs || !p || typeof p !== 'object' || Array.isArray(p)) return;
+    _isApplyingPrefs = true;
+    try {
+    var _sig = JSON.stringify(p || {}) + '|' + (updatedAt || '');
+    if (_sig === _lastSyncedPrefsSig) return;
+    _lastSyncedPrefsSig = _sig;
+    try { if (channel) channel.postMessage({ type: 'personalization', personalization: p, updatedAt: updatedAt, senderId: TAB_ID }); else if (typeof BroadcastChannel !== 'undefined') new BroadcastChannel('a3k64-auth').postMessage({ type: 'personalization', personalization: p, updatedAt: updatedAt, senderId: TAB_ID }); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('a3-prefs-synced', { detail: { personalization: p, updatedAt: updatedAt } })); } catch (e) {}
+    if (p.theme && ['dark', 'light', 'auto'].includes(p.theme)) {
+      ['desktop-theme', 'login-theme', 'login-theme-mode', 'theme-mode', 'theme', 'a3k64-theme'].forEach(function (k) {
+        try { localStorage.setItem(k, p.theme); } catch (e) {}
+      });
+    }
+    var ac = p.accentColor || p.customAccent;
+    if (ac) {
+      ['desktop-accent', 'desktop-accent-color', 'desktop-custom-accent', 'login-accent', 'login-accent-color', 'login-custom-accent', 'custom-accent', 'customAccent', 'accent-color', 'accent', 'a3k64-accent'].forEach(function (k) {
+        try { localStorage.setItem(k, ac); } catch (e) {}
+      });
+    }
+    if (p.desktopTransparency) { try { localStorage.setItem('desktop-transparency', p.desktopTransparency); } catch (e) {} }
+    if (p.accentTaskbar) { try { localStorage.setItem('accent-taskbar', p.accentTaskbar); } catch (e) {} }
+    if (p.accentBorders) { try { localStorage.setItem('accent-borders', p.accentBorders); } catch (e) {} }
+    if (p.taskbarSettings) {
+      try { localStorage.setItem('taskbar-settings', typeof p.taskbarSettings === 'string' ? p.taskbarSettings : JSON.stringify(p.taskbarSettings)); } catch (e) {}
+    }
+    if (Array.isArray(p.recentAccents)) {
+      try { localStorage.setItem('recent-accents', JSON.stringify(p.recentAccents)); } catch (e) {}
+    }
+    if (updatedAt) { try { localStorage.setItem('settings-local-updated-at', String(updatedAt)); } catch (e) {} }
+    try { localStorage.setItem('a3k64-user-personalization', JSON.stringify(p)); } catch (e) {}
+    } finally {
+      _isApplyingPrefs = false;
+    }
+  }
+
+  function resetUiPrefsToDefault() {
+    if (_isApplyingPrefs || _lastSyncedPrefsSig === '__reset__') return;
+    _isApplyingPrefs = true;
+    try {
+    _lastSyncedPrefsSig = '__reset__';
+    var defaultTheme = 'dark';
+    var defaultAccent = '#2563eb';
+    try { if (channel) channel.postMessage({ type: 'personalization', reset: true, senderId: TAB_ID }); else if (typeof BroadcastChannel !== 'undefined') new BroadcastChannel('a3k64-auth').postMessage({ type: 'personalization', reset: true, senderId: TAB_ID }); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent('a3-prefs-synced', { detail: { reset: true } })); } catch (e) {}
+    ['desktop-theme', 'login-theme', 'login-theme-mode', 'theme-mode', 'theme', 'a3k64-theme'].forEach(function (k) {
+      try { localStorage.setItem(k, defaultTheme); } catch (e) {}
+    });
+    ['desktop-accent', 'desktop-accent-color', 'desktop-custom-accent', 'login-accent', 'login-accent-color', 'login-custom-accent', 'custom-accent', 'customAccent', 'accent-color', 'accent', 'a3k64-accent'].forEach(function (k) {
+      try { localStorage.setItem(k, defaultAccent); } catch (e) {}
+    });
+    try { localStorage.setItem('desktop-transparency', 'on'); } catch (e) {}
+    try { localStorage.setItem('accent-taskbar', 'off'); } catch (e) {}
+    try { localStorage.setItem('accent-borders', 'off'); } catch (e) {}
+    ['taskbar-settings', 'recent-accents', 'settings-local-updated-at', 'a3k64-user-personalization'].forEach(function (k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+    } finally {
+      _isApplyingPrefs = false;
+    }
+  }
 
   // ── Đọc ───────────────────────────────────────────────────
   function currentToken() {
@@ -124,6 +189,8 @@
 
   // ── Ghi / xoá ─────────────────────────────────────────────
   function save(opts) {
+    var initPrefs = opts && (opts.personalization || opts.uiPrefs);
+    if (initPrefs) applySyncedUiPrefs(initPrefs, opts.personalizationUpdatedAt || opts.uiPrefsUpdatedAt);
     var user = opts.user, token = opts.token || '', remember = !!opts.remember;
     sessionVersion++;
     mirror(user, token);
@@ -143,15 +210,19 @@
   }
 
   function clear() {
+    resetUiPrefsToDefault();
     sessionVersion++;
     [sessionStorage, localStorage].forEach(function (st) {
       try { st.removeItem(USER_KEY); st.removeItem(TOKEN_KEY); st.removeItem(ENT_KEY); } catch (e) {}
     });
   }
 
-  function gasUrl() { try { return window.A3K64_CONFIG && window.A3K64_CONFIG.gasUrl || ''; } catch (e) { return ''; } }
+  function gasUrl() {
+    try { return window.A3K64_CONFIG && window.A3K64_CONFIG.gasUrl || ''; } catch (e) { return ''; }
+  }
 
   function logout() {
+    resetUiPrefsToDefault();
     var token = currentToken();
     var gas = gasUrl();
     clear();
@@ -181,9 +252,17 @@
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
       body: JSON.stringify({ action: 'validateSession', payload: { sessionToken: token } }),
     }).then(function (r) { return r.json(); })
-      .then(function (j) { var d = j && j.data; return !(d && d.valid === false); })
-      .catch(function () { return true; });
-  }
+      .then(function (j) {
+        var d = j && j.data;
+        // Bỏ phản hồi cũ nếu phiên đã thay đổi trong khi yêu cầu đang chạy.
+        if (token !== currentToken()) return true;
+        var syncedPrefs = d && (d.personalization || d.uiPrefs);
+        if (d && d.valid === true && syncedPrefs) {
+          applySyncedUiPrefs(syncedPrefs, d.personalizationUpdatedAt || d.uiPrefsUpdatedAt);
+        }
+        return !(d && d.valid === false);
+      })
+      .catch(function () { return true; });  }
 
   // ── Bị đăng xuất từ thiết bị khác → khoá màn hình, báo rõ rồi buộc về trang đăng nhập ──
   var kickedShown = false;
@@ -265,9 +344,24 @@
   if (channel) {
     channel.addEventListener('message', function (ev) {
       var m = ev.data || {};
+      if (m.senderId === TAB_ID) return;
       if (m.type === 'req') {
         var u = jget(sessionStorage, USER_KEY);
         if (u) post({ type: 'res', requestId: m.requestId, user: u, token: currentToken() });
+      } else if (m.type === 'personalization') {
+        // localStorage được chia sẻ giữa các tab; chỉ phát sự kiện tại tab nhận.
+        if (_isApplyingPrefs) return;
+        _isApplyingPrefs = true;
+        try {
+          var sig = m.reset ? '__reset__' : JSON.stringify(m.personalization || {}) + '|' + (m.updatedAt || '');
+          if (sig === _lastSyncedPrefsSig) return;
+          _lastSyncedPrefsSig = sig;
+          window.dispatchEvent(new CustomEvent('a3-prefs-synced', {
+            detail: m.reset ? { reset: true } : { personalization: m.personalization, updatedAt: m.updatedAt }
+          }));
+        } catch (e) {} finally {
+          _isApplyingPrefs = false;
+        }
       } else if (m.type === 'logout') {        clear();
         if (!onAuthPage()) location.replace(LOGIN_URL);
       } else if (m.type === 'login') {
@@ -278,6 +372,6 @@
   window.A3K64Session = {
     restoreSync: restoreSync, restore: restore, save: save, clear: clear,
     logout: logout, validate: validate, watch: watch, kicked: kicked,
-    currentToken: currentToken, homeUrl: homeUrl, loginUrl: function () { return LOGIN_URL; },
-  };
-})();
+    applySyncedUiPrefs: applySyncedUiPrefs, resetUiPrefsToDefault: resetUiPrefsToDefault,
+    getUser: function () { return restoreSync(); },    currentToken: currentToken, homeUrl: homeUrl, loginUrl: function () { return LOGIN_URL; },
+  };})();

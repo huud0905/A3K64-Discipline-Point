@@ -288,7 +288,7 @@ function normalizeColor(val) {
 }
 
 function readAccent() {
-  const keys = ['login-accent','accent-color','accent','desktop-accent','a3k64-accent'];
+  const keys = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
   for (const k of keys) {
     const c = normalizeColor(localStorage.getItem(k));
     if (c) return c;
@@ -364,7 +364,11 @@ function broadcastAccentSync() {
   const vars = computeAccentVars(accent);
   const payload = { type: 'a3-accent-sync', ...vars, theme: resolvedTheme };
   document.querySelectorAll('iframe.win-embed-frame').forEach(frame => {
-    try { frame.contentWindow?.postMessage(payload, '*'); } catch {}
+    try {
+      if (frame && frame.contentWindow && frame.contentWindow !== window) {
+        frame.contentWindow.postMessage(payload, '*');
+      }
+    } catch {}
   });
 }
 
@@ -403,6 +407,64 @@ function applyThemeClass() {
   });
 }
 
+let _isApplyingDesktopPrefs = false;
+let _lastAppliedDesktopPrefsSig = '';
+
+function applyAllPersonalization(p) {
+  if (_isApplyingDesktopPrefs) return;
+  const sig = JSON.stringify(p || {}) + '|' + readAccent() + '|' + readTheme();
+  if (sig === _lastAppliedDesktopPrefsSig) return;
+  _isApplyingDesktopPrefs = true;
+  try {
+    _lastAppliedDesktopPrefsSig = sig;
+    resolvedTheme = readTheme();
+    const root = document.getElementById('desktop-root');
+    if (root) {
+      root.className = root.className.replace(/theme-\w+/g, '').trim();
+      root.classList.add(`theme-${resolvedTheme}`);
+    }
+    if (document.documentElement) {
+      document.documentElement.setAttribute('data-theme', resolvedTheme);
+    }
+
+    accent = readAccent();
+    applyAccentVars();
+
+    const trans = localStorage.getItem('desktop-transparency') || 'on';
+    if (root) root.classList.toggle('transparency-off', trans === 'off');
+    if (document.documentElement) document.documentElement.setAttribute('data-transparency', trans);
+
+    const atb = localStorage.getItem('accent-taskbar') || 'off';
+    if (root) root.classList.toggle('accent-taskbar-on', atb === 'on');
+    if (document.documentElement) document.documentElement.setAttribute('data-accent-taskbar', atb);
+
+    const ab = localStorage.getItem('accent-borders') || 'off';
+    if (root) root.classList.toggle('accent-borders-on', ab === 'on');
+    if (document.documentElement) document.documentElement.setAttribute('data-accent-borders', ab);
+
+    taskbarSettings = readTaskbarSettings();
+    if (typeof renderTaskbar === 'function') renderTaskbar();
+
+    applyThemeClass();
+  } finally {
+    _isApplyingDesktopPrefs = false;
+  }
+}
+
+window.addEventListener('a3-prefs-synced', (ev) => {
+  applyAllPersonalization(ev.detail?.personalization);
+});
+
+if (typeof BroadcastChannel !== 'undefined') {
+  try {
+    const _authChan = new BroadcastChannel('a3k64-auth');
+    _authChan.addEventListener('message', (ev) => {
+      if (ev.data?.type === 'personalization') {
+        applyAllPersonalization(ev.data.personalization);
+      }
+    });
+  } catch (_) {}
+}
 /* ---------- Clock ---------- */
 function startClock() {
   const el = document.getElementById('clock-time');
@@ -579,8 +641,12 @@ function openApp(app, e) {
 }
 
 function closeWindow(key) {
-  // Hiệu ứng đóng: giữ phần tử DOM thêm ~0.16s cho nó thu nhỏ + mờ rồi mới gỡ (renderWindows bỏ qua phần tử đang .closing)
   const _el = document.getElementById('win-' + key);
+  try {
+    const frame = _el ? _el.querySelector('iframe') : null;
+    if (frame?.contentWindow?.a3k64SeatingConfirmClose?.() === false) return;
+  } catch (_) {}
+  // Hiệu ứng đóng: giữ phần tử DOM thêm ~0.16s cho nó thu nhỏ + mờ rồi mới gỡ (renderWindows bỏ qua phần tử đang .closing)
   if (_el && winMotionOn() && !_el.classList.contains('minimized') && !_el.classList.contains('closing')) {
     _el.id = 'win-' + key + '--closing';              // nhả id: mở lại đúng app này ngay lập tức vẫn tạo cửa sổ mới bình thường
     _el.classList.remove('focused', 'minimizing', 'restoring');
@@ -854,7 +920,7 @@ function buildWindowContent(app) {
   if (app.key === 'students') {
     return `
       <div class="win-embed">
-        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html" title="${app.title}"></iframe>
+        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html?v=20261124-audited" title="${app.title}"></iframe>
       </div>`;
   }
 
@@ -1039,7 +1105,11 @@ function buildWindowHTML(win) {
 /* Hook: after a window is (re)rendered, attach iframe load guard */
 function _postRenderWindowHook(winKey) {
   const frame = document.querySelector(`#win-${winKey} iframe.win-embed-frame`);
-  if (frame) attachIframeLoadGuard(winKey);
+  if (frame) {
+    attachIframeLoadGuard(winKey);
+    broadcastAccentSync();
+    applyThemeClass();
+  }
 }
 function buildWindows() {
   return windows.map(buildWindowHTML).join('');
@@ -1774,7 +1844,7 @@ window.addEventListener('resize', function() {
 // full nữa. Đồng thời lọc theo key để bỏ qua các key không liên quan
 // (GROUP_ORDER_KEY, PINNED_RULES_KEY... do app con tự ghi).
 window.addEventListener('storage', (e) => {
-  const RELEVANT_KEYS = ['login-accent','accent-color','accent','desktop-accent','a3k64-accent','a3k64-theme','login-theme','desktop-theme','theme-mode','taskbar-settings','a3k64-display-scale','a3k64-premium-wallpaper'];
+  const RELEVANT_KEYS = ['login-accent','accent-color','accent','desktop-accent','desktop-accent-color','a3k64-accent','a3k64-theme','login-theme','login-theme-mode','desktop-theme','theme-mode','theme','taskbar-settings','a3k64-display-scale','a3k64-premium-wallpaper'];
   if (e.key && !RELEVANT_KEYS.includes(e.key)) return;
 
   accent = readAccent();
@@ -1847,8 +1917,7 @@ function initDesktop(desktopUser) {  user = desktopUser;
 
   const root = document.getElementById('desktop-root');
   if (!root) return;
-  root.className = `win-root theme-${resolvedTheme}`;
-  applyAccentVars();
+  applyAllPersonalization();
   applyDisplayScale();
 
   render();
@@ -1894,7 +1963,7 @@ async function _syncPersonalizationOnLogin(desktopUser) {
     }
     const ac = normalizeColor(p.accentColor || p.customAccent);
     if (ac) {
-      ['desktop-accent','desktop-accent-color','desktop-custom-accent','login-accent-color',
+      ['desktop-accent','desktop-accent-color','desktop-custom-accent','login-accent','login-accent-color',
        'login-custom-accent','custom-accent','customAccent','accent-color']
         .forEach(k => localStorage.setItem(k, ac));
     }
@@ -1910,15 +1979,8 @@ async function _syncPersonalizationOnLogin(desktopUser) {
     if (remoteUpdated) localStorage.setItem('settings-local-updated-at', remoteUpdated);
 
     // Áp ngay vào desktop hiện tại (storage event không tự bắn ở cùng 1 tab)
-    accent = readAccent();
-    resolvedTheme = readTheme();
-    applyAccentVars();
-    const root = document.getElementById('desktop-root');
-    if (root) { root.className = root.className.replace(/theme-\w+/g, '').trim(); root.classList.add(`theme-${resolvedTheme}`); }
-    applyThemeClass();
-    taskbarSettings = readTaskbarSettings();
+    applyAllPersonalization(p);
     applyDisplayScale();
-    renderTaskbar();
   } catch (err) {
     console.warn('[Desktop] Đồng bộ cá nhân hoá sau đăng nhập thất bại:', err);
   }
@@ -1935,7 +1997,7 @@ function _initPreload(desktopUser) {
     }
     /* preload.js chưa có — inject rồi chạy */
     const s = document.createElement('script');
-    s.src = '../assets/js/preload.js';
+    s.src = '../assets/js/preload.js?v=20261124-audited';
     s.onload = function () {
       if (window.A3K64Preload) A3K64Preload.run(gasUrl, desktopUser);
     };
@@ -2333,13 +2395,8 @@ function attachIframeLoadGuard(winKey) {
 
   frame.onload = () => {
     frame._loaded = true;
-    try {
-      frame.contentWindow?.postMessage({
-        type: 'a3-accent-sync',
-        ...computeAccentVars(accent),
-        theme: resolvedTheme,
-      }, '*');
-    } catch {}
+    broadcastAccentSync();
+    applyThemeClass();
     if (frame._loadTimer) clearTimeout(frame._loadTimer);    // Remove error overlay if present
     const err = document.getElementById(`iframe-err-${winKey}`);
     if (err) err.remove();

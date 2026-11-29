@@ -1,13 +1,36 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
+  <script>
+    (function () {
+      var r = document.documentElement;
+      var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+      var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+      var m = 'light';
+      try {
+        for (var i = 0; i < tk.length; i++) {
+          var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+          if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+        }
+        for (var j = 0; j < ak.length; j++) {
+          var a = localStorage.getItem(ak[j]); a = a ? a.trim() : '';
+          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) { r.style.setProperty('--desktop-accent', a); r.style.setProperty('--a3-accent', a); break; }
+        }
+      } catch (_) {}
+      var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+        ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      r.dataset.theme = d; r.setAttribute('data-theme', d);
+      r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+      r.style.colorScheme = d;
+    })();
+  </script>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
   <meta name="mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-capable" content="yes"/>
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
   <title>Profile — A3K64</title>
-  <script src="../../assets/js/session.js"></script>
+  <script src="../../assets/js/session.js?v=20261124-audited"></script>
 
   <!-- Theme áp dụng NGAY trước khi CSS render, tránh nháy sáng/tối -->
   <script>
@@ -15,19 +38,23 @@
       function readMode() {
         try {
           const raw = (
-            localStorage.getItem('a3k64-theme')   ||
             localStorage.getItem('desktop-theme') ||
             localStorage.getItem('login-theme')   ||
+            localStorage.getItem('login-theme-mode') ||
             localStorage.getItem('theme-mode')    ||
-            'dark'
+            localStorage.getItem('theme')         ||
+            localStorage.getItem('a3k64-theme')   ||
+            'light'
           ).toLowerCase();
-          if (raw === 'auto') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-          return raw === 'light' || raw === 'sang' || raw === 'sáng' ? 'light' : 'dark';
-        } catch { return 'dark'; }
+          if (raw === 'auto' || raw === 'system') return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+          return raw === 'dark' || raw === 'toi' || raw === 'tối' ? 'dark' : 'light';
+        } catch { return 'light'; }
       }
       const mode = readMode();
+      document.documentElement.dataset.theme = mode;
       document.documentElement.setAttribute('data-theme', mode);
-      if (mode === 'light') document.documentElement.classList.add('theme-light');
+      document.documentElement.classList.toggle('dark', mode === 'dark');
+      document.documentElement.classList.toggle('theme-light', mode === 'light');
     })();
   </script>
 
@@ -35,9 +62,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="../../assets/js/tokens.css" />
-  <link rel="stylesheet" href="../../assets/css/a3k64-shared.css" />
-  <link rel="stylesheet" href="profile.css"/>
+  <link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+  <link rel="stylesheet" href="../../assets/css/a3k64-shared.css?v=20261124-audited" />
+  <link rel="stylesheet" href="profile.css?v=20261124-audited"/>
 </head>
 <body><div class="a3k-bg" aria-hidden="true" style="z-index:0"><i></i><i></i></div>
 
@@ -61,12 +88,12 @@
 
 <!-- defer: 3 script trước đây tải/parse chặn render (blocking), giờ
      tải song song ở background và chạy đúng thứ tự sau khi HTML dựng xong -->
-<script src="../../assets/js/config.js" defer></script>
-<script src="../../assets/js/esc.js" defer></script>
-<script src="profile.js" defer></script>
-<script src="../../assets/js/disable-context-menu.js" defer></script>
-<script src="../../assets/js/touch-scroll-fix.js" defer></script>
-<script src="profile-fx.js" defer></script>
+<script src="../../assets/js/config.js?v=20261124-audited" defer></script>
+<script src="../../assets/js/esc.js?v=20261124-audited" defer></script>
+<script src="profile.js?v=20261124-audited" defer></script>
+<script src="../../assets/js/disable-context-menu.js?v=20261124-audited" defer></script>
+<script src="../../assets/js/touch-scroll-fix.js?v=20261124-audited" defer></script>
+<script src="profile-fx.js?v=20261124-audited" defer></script>
 <script>
   (function () {
     var S = window.A3K64Session;

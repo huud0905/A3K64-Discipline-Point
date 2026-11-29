@@ -1223,10 +1223,13 @@
       hydrateFiles(n, m);
       refreshBookChips(m.atts);
       return n;
-    }    n.innerHTML = '<div class="cx-av">A</div><div class="cx-body"><details class="cx-think" hidden><summary class="cx-think-h"><span class="dot"></span><span class="lbl"></span></summary>' +
+    }
+
+    n.innerHTML = '<div class="cx-av">A</div><div class="cx-body"><details class="cx-think" hidden><summary class="cx-think-h"><span class="dot"></span><span class="lbl"></span></summary>' +
       '<div class="cx-think-b"><div class="cx-think-t"></div></div></details><div class="cx-ans"></div><div class="cx-extra"></div>' +
       '<div class="cx-meta"><button class="cx-chip" data-a="copy" type="button">Sao chép</button><button class="cx-chip" data-a="speak" type="button">Đọc</button><button class="cx-chip" data-a="redo" type="button">Trả lời lại</button><span class="cx-model"></span></div></div>';    paintAssistant(n, m);
     return n;
+  }
 
   function paintAssistant(n, m) {
     const { think: t2, answer, onlyThink } = splitMsg(m);
@@ -1399,9 +1402,14 @@
     const bk = e.target.closest('[data-book-ocr]');
     if (bk) { e.stopPropagation(); startBookOcr(bk.dataset.bookOcr); return; }
     const v = e.target.closest('[data-view]'); if (v) openView(S.pend, +v.dataset.view);
-  });  function renderPend() { elPend.hidden = !S.pend.length; elPend.innerHTML = S.pend.map((a, i) => attHtml(a, true, i)).join(''); updateSend(); }
-  const readText = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(f); });
-  const readData = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
+  });
+
+  function renderPend() {
+    elPend.hidden = !S.pend.length;
+    elPend.innerHTML = S.pend.map((a, i) => attHtml(a, true, i)).join('');
+    updateSend();
+  }
+  const readText = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsText(f); });  const readData = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
   let pdfJsPromise = null;
   async function ensurePdfJs() {
     if (!window.pdfjsLib) {
@@ -1666,9 +1674,10 @@
       if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} }
     }
   }
+
+  function shrinkImage(file) {
     return new Promise((res, rej) => {
-      const url = URL.createObjectURL(file), img = new Image();      img.onload = () => {
-        const k = Math.min(1, MAX_IMG_SIDE / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      const url = URL.createObjectURL(file), img = new Image();      img.onload = () => {        const k = Math.min(1, MAX_IMG_SIDE / Math.max(img.width, img.height)), c = document.createElement('canvas');
         c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
         const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
@@ -2130,9 +2139,8 @@
   })();
 
   /* ---------- Ngăn kéo (mobile) ---------- */
-  const closeDrawer = () => elApp.classList.remove('drawer');
-  $('#cx-menu').addEventListener('click', () => elApp.classList.add('drawer'));
-  $('#cx-scrim').addEventListener('click', closeDrawer);
+  function closeDrawer() { elApp.classList.remove('drawer'); }
+  $('#cx-menu').addEventListener('click', () => elApp.classList.add('drawer'));  $('#cx-scrim').addEventListener('click', closeDrawer);
   $('#cx-new').addEventListener('click', () => { if (S.cur && !S.cur.messages.length) { closeDrawer(); elTa.focus(); } else newThread(); });
 
   $('#cx-search').addEventListener('input', e => { S.q = e.target.value; renderList(); });
@@ -2550,6 +2558,20 @@
     } catch (_) {}
   }
 
+  function applyChatTheme(rawTheme) {
+    try {
+      const raw = String(rawTheme || localStorage.getItem('desktop-theme') || localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || localStorage.getItem('a3k64-theme') || 'light').trim().toLowerCase();
+      const resolved = (raw === 'auto' || raw === 'system')
+        ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+        : (['dark', 'toi', 'tối'].includes(raw) ? 'dark' : 'light');
+      document.documentElement.dataset.theme = resolved;
+      document.documentElement.setAttribute('data-theme', resolved);
+      document.documentElement.classList.toggle('dark', resolved === 'dark');
+      document.documentElement.classList.toggle('theme-light', resolved === 'light');
+      document.documentElement.style.colorScheme = resolved;
+    } catch (_) {}
+  }
+
   window.addEventListener('message', e => {
     try {
       const data = e.data;
@@ -2563,6 +2585,9 @@
           } catch (_) {}
           applyAccentFromStorage();
         }
+        if (data.theme) applyChatTheme(data.theme);
+      } else if (data.type === 'a3k64-theme-change' || data.type === 'theme_change') {
+        if (data.theme) applyChatTheme(data.theme);
       }
     } catch (_) {}
   });
@@ -2570,6 +2595,9 @@
   window.addEventListener('storage', e => {
     if (!e.key || ['desktop-accent', 'desktop-accent-color', 'accent-color', 'accent', 'login-accent', 'a3k64-accent'].includes(e.key)) {
       applyAccentFromStorage();
+    }
+    if (!e.key || ['desktop-theme', 'login-theme', 'login-theme-mode', 'theme-mode', 'theme', 'a3k64-theme'].includes(e.key)) {
+      applyChatTheme();
     }
   });
 

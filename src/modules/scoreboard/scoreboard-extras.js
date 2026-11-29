@@ -413,9 +413,24 @@ function extraGetMembersForCurrentWeek() {
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!target) return;
-    const exportButton = target.closest?.('.toolbar-button.export');
-    if (exportButton) { event.preventDefault(); event.stopPropagation(); open(); return; }
-    if (!root) return;
+    const exportButton = target.closest?.('#sb-btn-excel, .sb-tb-excel, .toolbar-button.export');
+    if (exportButton) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (typeof window.handleToolbarExcelExport === 'function') {
+        window.handleToolbarExcelExport(event);
+      } else {
+        const activeTab = typeof window.getActiveScoreboardTab === 'function'
+          ? window.getActiveScoreboardTab()
+          : (typeof state !== 'undefined' && state ? state.activeTab : 'overview');
+        if (activeTab === 'absence' && typeof window.exportAttendanceExcel === 'function') {
+          window.exportAttendanceExcel();
+        } else {
+          open();
+        }
+      }
+      return;
+    }    if (!root) return;
     if (target.classList?.contains('a3-export-backdrop') || target.closest('.a3-export-close') || target.closest('.a3-export-cancel')) { close(); return; }
     const weekButton = target.closest?.('.a3-export-week');
     if (weekButton) {
@@ -432,8 +447,8 @@ function extraGetMembersForCurrentWeek() {
   }, true);
 
   window.addEventListener('keydown', (event) => { if (event.key === 'Escape' && root && !busy) close(); });
+  window.exportScoreboardExcel = open;
 })();
-
 /* ============================================================
    1b) XUẤT EXCEL "THEO DÕI NGHỈ" — dùng lại toàn bộ helper của module
        xuất Excel bảng điểm ở trên (ensureXLSX, extraDownloadBlob...).
@@ -443,6 +458,7 @@ function extraGetMembersForCurrentWeek() {
 */
 (function absenceExportModule() {
   let busy = false;
+  const FIXED_SUBJECTS = ['Toán', 'Ngữ Văn'];
 
   function exportStamp() {
     const now = new Date();
@@ -451,20 +467,126 @@ function extraGetMembersForCurrentWeek() {
     return `${vn.getFullYear()}${p(vn.getMonth()+1)}${p(vn.getDate())}_${p(vn.getHours())}${p(vn.getMinutes())}${p(vn.getSeconds())}`;
   }
 
+  function resolveElectives(studentObj, subjectStats) {
+    const saved = studentObj?.onThiSubjects ?? studentObj?.electives ?? studentObj?.combo ?? studentObj?.subjects;
+    const chosen = [];
+    if (Array.isArray(saved)) {
+      saved.forEach(value => {
+        if (typeof value !== 'string') return;
+        const subject = value.trim();
+        if (subject && !FIXED_SUBJECTS.includes(subject) && !chosen.includes(subject) && chosen.length < 2) {
+          chosen.push(subject);
+        }
+      });
+    }
+    Object.keys(subjectStats || {}).forEach(subject => {
+      const stat = subjectStats[subject];
+      if (chosen.length < 2 && !FIXED_SUBJECTS.includes(subject) &&
+          !chosen.includes(subject) && (stat.cp + stat.kp) > 0) {
+        chosen.push(subject);
+      }
+    });
+    return [chosen[0] || '', chosen[1] || ''];
+  }
+
+  function formatFixedSubjectCell(stat) {
+    return stat && (stat.cp + stat.kp) > 0 ? `${stat.cp}/${stat.kp}` : '-';
+  }
+
+  function formatElectiveCell(subjName, subjectStats) {
+    if (!subjName) return '-';
+    const stat = subjectStats[subjName] || { cp: 0, kp: 0 };
+    return (stat.cp + stat.kp) > 0 ? `${subjName} (${stat.cp}/${stat.kp})` : `${subjName} (-)`;
+  }
+
+  function collectAbsenceExportData() {
+    const detailEntries = [];
+    if (typeof summarizeTTAbsences === 'function' &&
+        typeof state !== 'undefined' && Array.isArray(state?.students)) {
+      const summaries = summarizeTTAbsences(state.students).slice()
+        .sort((a, b) => (a.group ?? 0) - (b.group ?? 0) || String(a.name).localeCompare(String(b.name), 'vi'));
+      const rows = summaries.map(s => {
+        const subjectStats = {};
+        Object.entries(s.onThiBySubject || {}).forEach(([subj, evs]) => {
+          const cp = evs.filter(e => typeof onThiIsExcused === 'function'
+            ? onThiIsExcused(e) : String(e?.note || '').includes(':excused:')).length;
+          subjectStats[subj] = {
+            cp,
+            kp: evs.length - cp,
+            deducted: evs.reduce((sum, e) => sum + (Number(e.points) || 0), 0),
+          };
+        });
+        (s.ttHistory || []).forEach(e => detailEntries.push({
+          name: s.name, group: s.group ?? 0,
+          date: typeof ttAbsenceDate === 'function' ? ttAbsenceDate(e) : (e.createdAt || '').slice(0, 10),
+          week: e.week || '', type: 'Nghỉ tập trung', subject: '-',
+          excused: typeof ttAbsenceIsExcused === 'function' ? ttAbsenceIsExcused(e) : true,
+          points: Number(e.points) || 0, title: e.title || '',
+        }));
+        (s.onThiHistory || []).forEach(e => detailEntries.push({
+          name: s.name, group: s.group ?? 0,
+          date: typeof onThiDate === 'function' ? onThiDate(e) : (e.createdAt || '').slice(0, 10),
+          week: e.week || '', type: 'Nghỉ ôn thi',
+          subject: typeof onThiSubject === 'function' ? onThiSubject(e) : '?',
+          excused: typeof onThiIsExcused === 'function' ? onThiIsExcused(e) : true,
+          points: Number(e.points) || 0, title: e.title || '',
+        }));
+        return {
+          name: s.name,
+          group: s.group ?? 0,
+          ttExcused: Number(s.ttExcusedCount) || 0,
+          ttUnexcused: Number(s.ttUnexcusedCount) || 0,
+          ttDeducted: Number(s.ttDeducted) || 0,
+          onThiDeducted: Number(s.onThiDeducted) || 0,
+          subjectStats,
+          electives: resolveElectives(s, subjectStats),
+        };
+      });
+      return { rows, detailEntries };
+    }
+
+    if (typeof buildAbsenceExportRows !== 'function') {
+      extraToast('Không xuất được', 'Thiếu dữ liệu theo dõi nghỉ.', 'error');
+      return null;
+    }
+    const students = typeof state !== 'undefined' && Array.isArray(state?.students) ? state.students : [];
+    const rows = buildAbsenceExportRows().rows.map(r => {
+      const subjectStats = {};
+      Object.entries(r.subjectCells || {}).forEach(([subject, stat]) => {
+        subjectStats[subject] = {
+          cp: Number(stat.excused) || 0,
+          kp: Number(stat.unexcused) || 0,
+          deducted: Number(stat.deducted) || 0,
+        };
+      });
+      const student = students.find(s => r.id != null && s.id === r.id)
+        || students.find(s => s.name === r.name);
+      return {
+        name: r.name,
+        group: r.group ?? 0,
+        ttExcused: Number(r.ttExcused) || 0,
+        ttUnexcused: Number(r.ttUnexcused) || 0,
+        ttDeducted: Number(r.ttDeducted) || 0,
+        onThiDeducted: Number(r.onThiDeducted) || 0,
+        subjectStats,
+        electives: resolveElectives(student, subjectStats),
+      };
+    });
+    return { rows, detailEntries };
+  }
+
   async function run() {
     if (busy) return;
-    if (typeof buildAbsenceExportRows !== 'function') {
-      extraToast('Không xuất được', 'Thiếu dữ liệu theo dõi nghỉ (buildAbsenceExportRows).', 'error');
-      return;
-    }
     busy = true;
     extraSetLoading(true, 'Đang tạo file Excel theo dõi nghỉ...');
     try {
       if (typeof preloadMissingAbsenceWeeks === 'function') {
         await preloadMissingAbsenceWeeks();
       }
+      const data = collectAbsenceExportData();
+      if (!data) return;
+      const { rows, detailEntries } = data;
       const XLSX = await ensureXLSX();
-      const { rows, subjectCols } = buildAbsenceExportRows();
 
       const FONT = { name: 'Times New Roman', sz: 10 };
       const BORDER = {
@@ -473,66 +595,111 @@ function extraGetMembersForCurrentWeek() {
         left:   { style: 'thin', color: { rgb: '000000' } },
         right:  { style: 'thin', color: { rgb: '000000' } },
       };
-      function cell(v, bold, hAlign, bgRgb) {
+      function cell(v, bold, hAlign, bgRgb, wrapText = false) {
         const s = {
           font: Object.assign({}, FONT, bold ? { bold: true } : {}),
           border: BORDER,
-          alignment: { horizontal: hAlign || 'center', vertical: 'center', wrapText: false },
+          alignment: { horizontal: hAlign || 'center', vertical: 'center', wrapText },
         };
         if (bgRgb) s.fill = { fgColor: { rgb: bgRgb }, patternType: 'solid' };
         return { v, t: typeof v === 'number' ? 'n' : 's', s };
       }
+      function makeSheet(sheetData) {
+        const sheet = XLSX.utils.aoa_to_sheet(sheetData);
+        sheetData.forEach((row, r) => {
+          row.forEach((cellObj, c) => {
+            const addr = XLSX.utils.encode_cell({ r, c });
+            if (!sheet[addr]) sheet[addr] = {};
+            sheet[addr].s = cellObj.s;
+            if (typeof cellObj.v === 'number') sheet[addr].t = 'n';
+            if (cellObj.f) {
+              sheet[addr].f = cellObj.f;
+              sheet[addr].t = 'n';
+              sheet[addr].v = cellObj.v;
+            }
+          });
+        });
+        return sheet;
+      }
+      function setPrintAndFreeze(sheet) {
+        sheet['!freeze'] = { xSplit: '2', ySplit: '2', topLeftCell: 'C3', activePane: 'bottomRight', state: 'frozen' };
+        sheet['!views'] = [{ state: 'frozen', xSplit: 2, ySplit: 2, topLeftCell: 'C3', activePane: 'bottomRight' }];
+        sheet['!pageSetup'] = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+        sheet['!margins'] = { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 };
+      }
+      function titleRow(title, count) {
+        return Array.from({ length: count }, (_, i) => cell(i === 0 ? title : '', true, 'center'));
+      }
 
-      // 6 cột cố định (STT, Họ tên, Tổ, TT có phép, TT không phép, TT trừ điểm)
-      // + 1 cột "buổi/điểm trừ" cho mỗi môn ôn thi + cột tổng trừ nghỉ ôn thi + tổng trừ.
-      const header = ['STT', 'Họ và tên', 'Tổ', 'Tập trung - Có phép', 'Tập trung - Không phép', 'Tập trung - Trừ điểm',
-        ...subjectCols.map(s => `${s} - Buổi (CP/KP)`), ...subjectCols.map(s => `${s} - Trừ điểm`),
-        'Ôn thi - Tổng trừ', 'Tổng điểm trừ nghỉ'];
-      const COLS = header.length;
-
-      const wsData = [];
-      wsData.push([cell(`THEO DÕI NGHỈ HỌC — LŨY KẾ CẢ NĂM HỌC (xuất lúc ${new Date().toLocaleString('vi-VN')})`, true, 'center')]);
-      for (let i = 1; i < COLS; i++) wsData[0].push({ v: '', t: 's', s: wsData[0][0].s });
-      wsData.push(header.map(h => cell(h, true, 'center', 'D9D9D9')));
-
-      rows.forEach(r => {
-        const row = [
-          cell(r.stt, false, 'center'),
-          cell(r.name, false, 'left'),
+      const COLS = 12;
+      const header = ['STT', 'Họ và tên', 'Tổ', 'Tập trung - CP', 'Tập trung - KP',
+        'Tập trung - Trừ điểm', 'Toán (CP/KP)', 'Ngữ Văn (CP/KP)', 'Môn tự chọn 1',
+        'Môn tự chọn 2', 'Ôn thi - Trừ điểm', 'Tổng điểm đã trừ'];
+      const wsData = [
+        titleRow(`THEO DÕI NGHỈ HỌC — LŨY KẾ CẢ NĂM HỌC (xuất lúc ${new Date().toLocaleString('vi-VN')})`, COLS),
+        header.map(h => cell(h, true, 'center', 'D9D9D9', true)),
+      ];
+      rows.forEach((r, idx) => {
+        const excelRow = idx + 3;
+        const total = cell((r.ttDeducted || 0) + (r.onThiDeducted || 0), true, 'center');
+        total.f = `F${excelRow}+K${excelRow}`;
+        wsData.push([
+          cell(idx + 1, false, 'center'),
+          cell(r.name || '', false, 'left'),
           cell(r.group || '', false, 'center'),
           cell(r.ttExcused, false, 'center'),
           cell(r.ttUnexcused, false, 'center'),
           cell(r.ttDeducted, false, 'center'),
-        ];
-        subjectCols.forEach(subj => {
-          const c = r.subjectCells[subj];
-          row.push(cell(c.count ? `${c.excused}/${c.unexcused}` : '—', false, 'center'));
-        });
-        subjectCols.forEach(subj => {
-          const c = r.subjectCells[subj];
-          row.push(cell(c.deducted || 0, false, 'center'));
-        });
-        row.push(cell(r.onThiDeducted, false, 'center'));
-        row.push(cell(r.totalDeducted, false, 'center'));
-        wsData.push(row);
+          cell(formatFixedSubjectCell(r.subjectStats[FIXED_SUBJECTS[0]]), false, 'center'),
+          cell(formatFixedSubjectCell(r.subjectStats[FIXED_SUBJECTS[1]]), false, 'center'),
+          cell(formatElectiveCell(r.electives[0], r.subjectStats), false, 'center'),
+          cell(formatElectiveCell(r.electives[1], r.subjectStats), false, 'center'),
+          cell(r.onThiDeducted, false, 'center'),
+          total,
+        ]);
       });
-
-      const ws = XLSX.utils.aoa_to_sheet(wsData);
-      wsData.forEach((row, r) => {
-        row.forEach((cellObj, c) => {
-          const addr = XLSX.utils.encode_cell({ r, c });
-          if (!ws[addr]) ws[addr] = {};
-          ws[addr].s = cellObj.s;
-          if (typeof cellObj.v === 'number') ws[addr].t = 'n';
-        });
-      });
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: COLS - 1 } }];
-      ws['!cols'] = [{ wch: 5 }, { wch: 26 }, { wch: 6 }, { wch: 14 }, { wch: 16 }, { wch: 14 },
-        ...subjectCols.map(() => ({ wch: 16 })), ...subjectCols.map(() => ({ wch: 12 })),
-        { wch: 14 }, { wch: 14 }];
+      const ws = makeSheet(wsData);
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 11 } }];
+      ws['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 7 }, { wch: 15 }, { wch: 15 }, { wch: 17 },
+        { wch: 15 }, { wch: 16 }, { wch: 22 }, { wch: 22 }, { wch: 16 }, { wch: 18 }];
+      ws['!rows'] = [{ hpx: 26 }, { hpx: 28 }, ...rows.map(() => ({ hpx: 20 }))];
+      setPrintAndFreeze(ws);
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'Theo doi nghi');
+
+      if (detailEntries.length > 0) {
+        detailEntries.sort((a, b) => String(a.date).localeCompare(String(b.date)) ||
+          (a.group ?? 0) - (b.group ?? 0) || String(a.name).localeCompare(String(b.name), 'vi'));
+        const detailHeader = ['STT', 'Họ và tên', 'Tổ', 'Ngày nghỉ', 'Tuần', 'Hình thức',
+          'Môn', 'Trạng thái', 'Điểm trừ', 'Nội dung'];
+        const detailData = [
+          titleRow('CHI TIẾT LƯỢT NGHỈ', 10),
+          detailHeader.map(h => cell(h, true, 'center', 'D9D9D9', true)),
+        ];
+        detailEntries.forEach((entry, idx) => {
+          detailData.push([
+            cell(idx + 1, false, 'center'),
+            cell(entry.name || '', false, 'left'),
+            cell(entry.group || '', false, 'center'),
+            cell(entry.date || '', false, 'center'),
+            cell(entry.week, false, 'center'),
+            cell(entry.type, false, 'center'),
+            cell(entry.subject, false, 'center'),
+            cell(entry.excused ? 'Có phép' : 'Không phép', false, 'center'),
+            cell(entry.points, false, 'center'),
+            cell(entry.title, false, 'left'),
+          ]);
+        });
+        const wsDetail = makeSheet(detailData);
+        wsDetail['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }];
+        wsDetail['!cols'] = [{ wch: 6 }, { wch: 24 }, { wch: 7 }, { wch: 14 }, { wch: 8 },
+          { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 12 }, { wch: 40 }];
+        wsDetail['!rows'] = [{ hpx: 26 }, { hpx: 28 }, ...detailEntries.map(() => ({ hpx: 20 }))];
+        setPrintAndFreeze(wsDetail);
+        XLSX.utils.book_append_sheet(wb, wsDetail, 'Chi tiet luot nghi');
+      }
+
       const fileName = `A3K64_TheoDoiNghi_${exportStamp()}.xlsx`;
       XLSX.writeFile(wb, fileName);
       extraToast('Đã xuất Excel', fileName, 'success');
@@ -544,13 +711,8 @@ function extraGetMembersForCurrentWeek() {
     }
   }
 
-  document.addEventListener('click', (event) => {
-    const btn = event.target?.closest?.('.toolbar-button.export-absence');
-    if (btn) { event.preventDefault(); event.stopPropagation(); run(); }
-  }, true);
-})();
-
-/* ============================================================
+  window.exportAttendanceExcel = run;
+})();/* 
    2) CHỤP ẢNH — port gần như nguyên vẹn từ scoreboardScreenshotCapture.ts
       (module này vốn đã chạy 100% phía trình duyệt, chỉ thay
        nguồn dữ liệu GAS bằng state cục bộ)
@@ -814,7 +976,7 @@ function extraGetMembersForCurrentWeek() {
         else captureSingle(value === 'ALL' ? 'ALL' : Number(value));
         return;
       }
-      const cameraButton = target.closest?.('.toolbar-button.camera');
+      const cameraButton = target.closest?.('#sb-btn-capture, .sb-tb-capture, .toolbar-button.camera');
       if (cameraButton) {
         event.preventDefault(); event.stopPropagation();
         const isOpen = Boolean(document.getElementById('a3-screenshot-menu'));

@@ -1,18 +1,67 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
+<script>
+  (function () {
+    var r = document.documentElement;
+    var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+    var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+    function readThemeMode(forced) {
+      var m = forced ? String(forced).trim().toLowerCase() : 'dark';
+      if (!forced) {
+        try {
+          for (var i = 0; i < tk.length; i++) {
+            var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+            if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+          }
+        } catch (_) {}
+      }
+      return ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+        ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    }
+    function applyTheme(forced) {
+      var d = readThemeMode(forced);
+      r.dataset.theme = d; r.setAttribute('data-theme', d);
+      r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+      r.style.colorScheme = d;
+    }
+    function applyAccent(forced) {
+      var a = forced ? String(forced).trim() : '';
+      if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) {
+        a = '';
+        try {
+          for (var j = 0; j < ak.length; j++) {
+            var v = localStorage.getItem(ak[j]); v = v ? v.trim() : '';
+            if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(v)) { a = v; break; }
+          }
+        } catch (_) {}
+      }
+      if (a) {
+        r.style.setProperty('--desktop-accent', a);
+        r.style.setProperty('--a3-accent', a);
+      }
+    }
+    applyTheme();
+    applyAccent();
+    window.__a3SeatingSyncAppearance = function (opts) {
+      opts = opts || {};
+      applyTheme(opts.theme);
+      applyAccent(opts.accent);
+    };
+  })();
+</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>Sơ đồ lớp 12A3</title>
-<script src="../../assets/js/session.js"></script>
+<script src="../../assets/js/session.js?v=20261124-audited"></script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-<link rel="stylesheet" href="../../assets/js/tokens.css" />
-<link rel="stylesheet" href="../../assets/css/a3k64-shared.css" />
-<link rel="stylesheet" href="seating.css" />
+<link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+<link rel="stylesheet" href="../../assets/css/a3k64-shared.css?v=20261124-audited" />
+<link rel="stylesheet" href="seating.css?v=20261124-audited" />
 <style>
   html, body { height:100%; margin:0; padding:0; }
   #seating-root { height:100%; }
@@ -35,36 +84,30 @@
       } catch(e) {}
     }
 
-    // ── Theme: đọc & áp dụng NGAY trước khi seating.js render, để tránh
-    // nháy sáng rồi mới tối. Cùng key/thứ tự ưu tiên với settings-window.html
-    // (readTheme()) — 'a3k64-theme' là nguồn sự thật chính.
+    // ── Theme & Accent: dùng chung helper từ <head> và kiểm tra origin cho postMessage ──
     (function () {
-      function readMode() {
-        try {
-          const raw = (localStorage.getItem('a3k64-theme') || localStorage.getItem('desktop-theme') ||
-            localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || 'dark').toLowerCase();
-          return ['dark', 'light', 'auto'].includes(raw) ? raw : 'dark';
-        } catch (e) { return 'dark'; }
-      }
-      function apply() {
-        const mode = readMode();
-        const resolved = mode === 'auto'
-          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-          : mode;
-        document.documentElement.setAttribute('data-theme', resolved);
-      }
-      apply();
-      window.addEventListener('storage', apply);
-      window.addEventListener('desktop-theme-change', apply);
-      window.addEventListener('appearance-change', apply);
+      var sync = function (opts) {
+        if (typeof window.__a3SeatingSyncAppearance === 'function') window.__a3SeatingSyncAppearance(opts);
+      };
+      sync();
+      window.addEventListener('storage', function () { sync(); });
+      window.addEventListener('desktop-theme-change', function () { sync(); });
+      window.addEventListener('appearance-change', function () { sync(); });
+      window.addEventListener('message', function (e) {
+        if (e.origin !== window.location.origin) return;
+        if (!e.data) return;
+        if (['a3-accent-sync', 'a3k64-accent-sync', 'a3k64-theme-change', 'theme_change'].indexOf(e.data.type) >= 0) {
+          sync({ theme: e.data.theme, accent: e.data.accent || e.data.color });
+        }
+      });
     })();
 
     window.__seating_manual_init = true;
   </script>
-  <script src="../../assets/js/config.js"></script>
-  <script src="../../assets/js/notify.js"></script>
-  <script src="../../assets/js/esc.js"></script>
-  <script src="seating.js"></script>
+  <script src="../../assets/js/config.js?v=20261124-audited"></script>
+  <script src="../../assets/js/notify.js?v=20261124-audited"></script>
+  <script src="../../assets/js/esc.js?v=20261124-audited"></script>
+  <script src="seating.js?v=20261124-audited"></script>
   <script>
   /* seat-fx: ripple + card glow — không đụng logic seating.js */
   (function(){
@@ -106,7 +149,7 @@
       });
     })();
   </script>
-<script src="../../assets/js/touch-scroll-fix.js"></script>
-<script src="../../assets/js/disable-context-menu.js"></script>
+<script src="../../assets/js/touch-scroll-fix.js?v=20261124-audited"></script>
+<script src="../../assets/js/disable-context-menu.js?v=20261124-audited"></script>
 </body>
 </html>

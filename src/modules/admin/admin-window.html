@@ -1,16 +1,39 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
+<script>
+  (function () {
+    var r = document.documentElement;
+    var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+    var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+    var m = 'light';
+    try {
+      for (var i = 0; i < tk.length; i++) {
+        var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+        if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+      }
+      for (var j = 0; j < ak.length; j++) {
+        var a = localStorage.getItem(ak[j]); a = a ? a.trim() : '';
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) { r.style.setProperty('--desktop-accent', a); r.style.setProperty('--a3-accent', a); break; }
+      }
+    } catch (_) {}
+    var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+      ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    r.dataset.theme = d; r.setAttribute('data-theme', d);
+    r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+    r.style.colorScheme = d;
+  })();
+</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Quản trị</title>
-<script src="../../assets/js/error-shield.js"></script>
-<script src="../../assets/js/session.js"></script>
+<script src="../../assets/js/error-shield.js?v=20261124-audited"></script>
+<script src="../../assets/js/session.js?v=20261124-audited"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="../../assets/js/tokens.css" />
-<link rel="stylesheet" href="admin.css" />
+<link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+<link rel="stylesheet" href="admin.css?v=20261124-audited" />
 <style>html,body{height:100%;margin:0}[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -18,20 +41,29 @@
 <script>
   // Theme + màu nhấn: cùng khoá với các module khác, đọc trước khi vẽ để không nháy sáng.
   (function () {
-    function apply() {
-      var raw = 'dark';
-      try { raw = (localStorage.getItem('a3k64-theme') || localStorage.getItem('desktop-theme') || localStorage.getItem('theme-mode') || 'dark').toLowerCase(); } catch (e) {}
-      var m = ['dark', 'light', 'auto'].indexOf(raw) >= 0 ? raw : 'dark';
-      var r = m === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : m;
+    function apply(forced) {
+      var raw = forced || 'light';
+      if (!forced) {
+        try { raw = (localStorage.getItem('desktop-theme') || localStorage.getItem('login-theme') || localStorage.getItem('login-theme-mode') || localStorage.getItem('theme-mode') || localStorage.getItem('theme') || localStorage.getItem('a3k64-theme') || 'light').toLowerCase(); } catch (e) {}
+      }
+      raw = String(raw || 'light').trim().toLowerCase();
+      var r = (raw === 'auto' || raw === 'system') ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : (['dark','toi','tối'].indexOf(raw) >= 0 ? 'dark' : 'light');
+      document.documentElement.dataset.theme = r;
       document.documentElement.setAttribute('data-theme', r);
-      try { var a = localStorage.getItem('desktop-accent'); if (a && /^#[0-9a-f]{3,8}$/i.test(a)) document.documentElement.style.setProperty('--desktop-accent', a); } catch (e) {}
+      document.documentElement.classList.toggle('dark', r === 'dark');
+      document.documentElement.classList.toggle('theme-light', r === 'light');
+      try { var a = localStorage.getItem('desktop-accent') || localStorage.getItem('a3k64-accent'); if (a && /^#[0-9a-f]{3,8}$/i.test(a)) document.documentElement.style.setProperty('--desktop-accent', a); } catch (e) {}
     }
-    apply(); window.addEventListener('storage', apply);
+    apply(); window.addEventListener('storage', function(){ apply(); });
+    window.addEventListener('message', function(e){
+      if (!e.data) return;
+      if ((e.data.type === 'a3-accent-sync' || e.data.type === 'a3k64-theme-change' || e.data.type === 'theme_change') && e.data.theme) apply(e.data.theme);
+    });
   })();
 </script>
-<script src="../../assets/js/config.js"></script>
-<script src="../../assets/js/esc.js"></script>
-<script src="admin.js"></script>
+<script src="../../assets/js/config.js?v=20261124-audited"></script>
+<script src="../../assets/js/esc.js?v=20261124-audited"></script>
+<script src="admin.js?v=20261124-audited"></script>
 <script>
   (function () {
     var S = window.A3K64Session;

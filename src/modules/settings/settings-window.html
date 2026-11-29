@@ -1,17 +1,40 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
+<script>
+  (function () {
+    var r = document.documentElement;
+    var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+    var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+    var m = 'light';
+    try {
+      for (var i = 0; i < tk.length; i++) {
+        var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+        if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+      }
+      for (var j = 0; j < ak.length; j++) {
+        var a = localStorage.getItem(ak[j]); a = a ? a.trim() : '';
+        if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) { r.style.setProperty('--desktop-accent', a); r.style.setProperty('--a3-accent', a); break; }
+      }
+    } catch (_) {}
+    var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+      ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    r.dataset.theme = d; r.setAttribute('data-theme', d);
+    r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+    r.style.colorScheme = d;
+  })();
+</script>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
 <title>Cài đặt A3K64</title>
-<script src="../../assets/js/session.js"></script>
+<script src="../../assets/js/session.js?v=20261124-audited"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-<link rel="stylesheet" href="../../assets/js/tokens.css" />
-<link rel="stylesheet" href="../../assets/css/a3k64-shared.css" />
-<link rel="stylesheet" href="settings.css"/>
+<link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+<link rel="stylesheet" href="../../assets/css/a3k64-shared.css?v=20261124-audited" />
+<link rel="stylesheet" href="settings.css?v=20261124-audited"/>
 </head>
 <body><div class="a3k-bg" aria-hidden="true" style="z-index:0"><i></i><i></i></div>
 
@@ -60,13 +83,13 @@
   </main>
 </div>
 
-<script src="../../assets/js/config.js"></script>
-<script src="../../assets/js/ai-proxy.js"></script>
-<script src="../../assets/js/premium-themes.js"></script>
-<script src="../../assets/js/esc.js"></script>
-<script src="settings-core.js"></script>
-<script src="settings-sync.js"></script>
-<script src="settings-ui.js"></script>
+<script src="../../assets/js/config.js?v=20261124-audited"></script>
+<script src="../../assets/js/ai-proxy.js?v=20261124-audited"></script>
+<script src="../../assets/js/premium-themes.js?v=20261124-audited"></script>
+<script src="../../assets/js/esc.js?v=20261124-audited"></script>
+<script src="settings-core.js?v=20261124-audited"></script>
+<script src="settings-sync.js?v=20261124-audited"></script>
+<script src="settings-ui.js?v=20261124-audited"></script>
 
 <script>
 (function boot() {
@@ -107,6 +130,6 @@
 })();
 </script>
 
-<script src="../../assets/js/disable-context-menu.js"></script>
+<script src="../../assets/js/disable-context-menu.js?v=20261124-audited"></script>
 </body>
 </html>

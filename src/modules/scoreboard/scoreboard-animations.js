@@ -322,8 +322,7 @@ const a3AnimTooltip = (() => {
  * @param {Function} fmt     - formatter (default identity)
  */
 function a3AnimCountUp(el, target, duration = 700, fmt = (n) => n) {
-  if (!el) return;
-  if (window.__a3AnimSuppress) { el.textContent = fmt(target); return; }
+  if (!el || window.__a3AnimSuppress) return;
   const sign   = target >= 0 ? 1 : -1;
   const abs    = Math.abs(target);
   const start  = performance.now();
@@ -411,6 +410,19 @@ function a3AnimSkeletonTableRows(count = 8) {
    3. MAIN HOOK — called after every render()
 */
 
+function a3AnimShouldIgnore(node) {
+  if (!node || node.nodeType !== 1) return false;
+  return !!(
+    node.id === 'sb-ai-popover' ||
+    node.id === 'sb-ai-trigger' ||
+    node.id === 'sb-ai-menu-panel' ||
+    node.closest?.(
+      '#sb-ai-popover, .sb-ai-popover, #sb-ai-trigger, .sb-toolbar-actions, .sb-tb-btn, .sb-ai-item, ' +
+      '#sb-ai-menu-panel, .sb-ai-menu-panel, .sb-ai-menu-wrap, #sb-ai-menu-trigger, .sb-ai-trigger, ' +
+      '[role="menu"], [role="dialog"], [role="tooltip"], .a3-modal, .a3-chart-tooltip, .scoreboard-actionbar'
+    )
+  );
+}
 /** Track which render cycle we're on to cancel stale animations */
 let a3AnimRenderGen = 0;
 let a3AnimLastViewKey = null;
@@ -424,33 +436,41 @@ function a3AnimAfterRender() {
     // Render lại do lưu điểm, polling, mở/đóng panel... (cùng màn hình) thì KHÔNG
     // fade/đếm số lại từ đầu — trước đây trông như cả trang bị reload.
     const viewKey = [state.activeTab, state.week, state.dataSource].join('|');
-    window.__a3AnimSuppress = (viewKey === a3AnimLastViewKey);
+    const previousSuppress = window.__a3AnimSuppress;
+    window.__a3AnimSuppress = !!previousSuppress || (viewKey === a3AnimLastViewKey);
     a3AnimLastViewKey = viewKey;
     try {
       a3AnimApplyRowStagger();
       a3AnimApplyBarChart();
       a3AnimApplyCountUp();
+      document.querySelectorAll('.scoreboard-content .group-overview-card, .scoreboard-content .overview-feature-grid, .scoreboard-content .score-panel').forEach(el => {
+        if (!a3AnimShouldIgnore(el)) el.dataset.a3Animated = '1';
+      });
     } finally {
-      window.__a3AnimSuppress = false;
-    }
-  });
+      window.__a3AnimSuppress = previousSuppress;
+    }  });
 }
 
 /* ============================================================
    4. TABLE ROW STAGGER
 */
 function a3AnimApplyRowStagger() {
-  // Apply to every tbody row that hasn't been stamped yet
   document.querySelectorAll('.score-table tbody tr:not([data-a3-row-stamped])').forEach((tr, i) => {
+    if (a3AnimShouldIgnore(tr)) return;
     tr.setAttribute('data-a3-row-stamped', '1');
-    if (window.__a3AnimSuppress) return; // refresh nền: hiện luôn, không fade lại
+    if (tr.dataset.a3Animated === '1' || window.__a3AnimSuppress) {
+      tr.dataset.a3Animated = '1';
+      return;
+    }
     tr.style.setProperty('--row-index', String(i));
     tr.classList.add('a3-row-enter');
-    // Clean up class after animation so re-renders don't re-trigger if node is reused
-    tr.addEventListener('animationend', () => tr.classList.remove('a3-row-enter'), { once: true });
+    tr.addEventListener('animationend', (e) => {
+      if (e.target !== tr || e.animationName !== 'a3FadeInUp') return;
+      tr.dataset.a3Animated = '1';
+      tr.classList.remove('a3-row-enter');
+    });
   });
 }
-
 /* ============================================================
    5. BAR CHART GROW + TOOLTIP
 */
@@ -459,11 +479,21 @@ function a3AnimApplyBarChart() {
   if (!bars.length) return;
 
   bars.forEach((bar, idx) => {
+    if (a3AnimShouldIgnore(bar)) return;
     bar.setAttribute('data-a3-bar-stamped', '1');
-    // Stagger each bar slightly
-    bar.style.animationDelay = `${idx * 0.07}s`;
-    bar.classList.add('a3-bar-animated');
-
+    // Vẫn gắn tooltip khi refresh nền, nhưng không chạy lại hiệu ứng.
+    if (bar.dataset.a3Animated !== '1' && !window.__a3AnimSuppress) {
+      bar.style.animationDelay = `${idx * 0.07}s`;
+      bar.classList.add('a3-bar-animated');
+      bar.addEventListener('animationend', (e) => {
+        if (e.target !== bar || e.animationName !== 'a3BarGrowHeight') return;
+        bar.dataset.a3Animated = '1';
+        bar.classList.remove('a3-bar-animated');
+        bar.style.animationDelay = '';
+      });
+    } else {
+      bar.dataset.a3Animated = '1';
+    }
     // Build tooltip content from bar's label/value text
     const col      = bar.closest('.group-stats-v2-column');
     const label    = col?.querySelector('strong')?.textContent?.trim() || '';
@@ -634,11 +664,15 @@ function a3AnimHideSkeleton() {
 
     const _origRender = render;
     window.render = function a3AnimRenderWrapper() {
-      _origRender.apply(this, arguments);
-      // After real DOM render, trigger all animations
-      a3AnimAfterRender();
+      // Lưu target trước khi render vì render có thể tháo phần tử khỏi DOM.
+      const eventTarget = window.event?.target;
+      const ignoreAnimation = a3AnimShouldIgnore(
+        eventTarget?.nodeType === 1 ? eventTarget : eventTarget?.parentElement
+      );
+      const result = _origRender.apply(this, arguments);
+      if (!ignoreAnimation) a3AnimAfterRender();
+      return result;
     };
-
     // Also patch setState so we can detect LOADING transitions
     const _origSetState = setState;
     window.setState = function a3AnimSetStateWrapper(partial, tag) {

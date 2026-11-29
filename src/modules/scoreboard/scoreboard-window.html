@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <script src="../../assets/js/error-shield.js"></script>
-  <script src="../../assets/js/session.js"></script>
+  <script src="../../assets/js/error-shield.js?v=20261124-audited"></script>
+  <script src="../../assets/js/session.js?v=20261124-audited"></script>
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,16 +12,38 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="../../assets/js/tokens.css" />
-  <link rel="stylesheet" href="../../assets/css/a3k64-shared.css" />
-  <link rel="stylesheet" href="scoreboard.css" />
-  <link rel="stylesheet" href="scoreboard-design-upgrade.css" />
+  <link rel="stylesheet" href="../../assets/js/tokens.css?v=20261124-audited" />
+  <link rel="stylesheet" href="../../assets/css/a3k64-shared.css?v=20261124-audited" />
+
+  <link rel="stylesheet" href="scoreboard.css?v=20261124-assistant" />
+  <link rel="stylesheet" href="scoreboard-design-upgrade.css?v=20261124-audited" />
+  <script>
+    (function () {
+      var r = document.documentElement;
+      var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+      var m = 'light';
+      try {
+        for (var i = 0; i < tk.length; i++) {
+          var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+          if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+        }
+      } catch (_) {}
+      var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+        ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      r.dataset.theme = d; r.setAttribute('data-theme', d);
+      r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+      r.style.colorScheme = d;
+    })();
+  </script>
   <style>
     html, body {
       height: 100%;
       margin: 0; padding: 0;
       background: #07111f; color: #f8fafc;
       overscroll-behavior: none;
+    }
+    html[data-theme="light"], [data-theme="light"] body {
+      background: #f8fafc; color: #0f172a;
     }
     /* Chỉ html được overflow:hidden. body KHÔNG được hidden — để scoreboard.css
        đặt overflow-y:auto (fix WKWebView nuốt gesture trong iframe). */
@@ -48,23 +70,20 @@
 
   <script>window.__scoreboard_manual_init = true;</script>
 
-  <script src="../../assets/js/config.js"></script>
-  <script src="../../assets/js/ai-proxy.js"></script>
+  <script src="../../assets/js/config.js?v=20261124-audited"></script>
+  <script src="../../assets/js/ai-proxy.js?v=20261124-audited"></script>
   <!-- notify.js PHẢI load trước scoreboard.js để A3Notify sẵn sàng khi initScoreboard() chạy -->
-  <script src="../../assets/js/notify.js"></script>
-  <script src="../../assets/js/esc.js"></script>
-  <script src="scoreboard.js?v=2"></script>
-  <script src="scoreboard-extras.js"></script>
-  <script src="scoreboard-modal.js"></script>
-  <script src="scoreboard-inline-edit.js"></script>
-  <script src="scoreboard-ai.js"></script>
-  <script src="scoreboard-ai-delete.js"></script>
-  <script src="scoreboard-animations.js"></script>
-  <script src="scoreboard-review.js"></script>
-  <!-- Hậu kiểm AI sau khi lưu điểm — chạy ngầm, không chặn lúc chấm -->
-  <script src="scoreboard-post-audit.js"></script>
-  <script src="scoreboard-design-upgrade.js"></script>
+  <script src="../../assets/js/notify.js?v=20261124-audited"></script>
+  <script src="../../assets/js/esc.js?v=20261124-audited"></script>
 
+  <script src="scoreboard.js?v=20261124-fast"></script>
+  <script src="scoreboard-extras.js?v=20261124-audited"></script>
+  <script src="scoreboard-ai.js?v=20261124-audited"></script>
+  <script src="scoreboard-ai-delete.js?v=20261124-audited"></script>
+  <script src="scoreboard-animations.js?v=20261124-audited"></script>
+  <script src="scoreboard-review.js?v=20261124-audited"></script>
+  <!-- Hậu kiểm AI sau khi lưu điểm — chạy ngầm, không chặn lúc chấm -->
+  <script src="scoreboard-post-audit.js?v=20261124-audited"></script>  <script src="scoreboard-design-upgrade.js?v=20261124-audited"></script>
   <script>
     const ACCENT_PRESETS = {
       blue:'#2563eb', violet:'#7c3aed', pink:'#db2777',
@@ -112,13 +131,19 @@
     }
     function readThemeMode() {
       try {
-        const raw = (localStorage.getItem('a3k64-theme')||localStorage.getItem('desktop-theme')||localStorage.getItem('login-theme')||localStorage.getItem('theme-mode')||'dark').toLowerCase();
+        const raw = (localStorage.getItem('desktop-theme')||localStorage.getItem('login-theme')||localStorage.getItem('login-theme-mode')||localStorage.getItem('theme-mode')||localStorage.getItem('theme')||localStorage.getItem('a3k64-theme')||'light').toLowerCase();
         const map = {light:'light',sang:'light','sáng':'light',dark:'dark',toi:'dark','tối':'dark'};
-        if (raw==='auto') return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
-        return map[raw]||'dark';
-      } catch { return 'dark'; }
+        if (raw==='auto'||raw==='system') return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';
+        return map[raw]||'light';
+      } catch { return 'light'; }
     }
-    function applyTheme(mode) { document.documentElement.setAttribute('data-theme', mode); }
+    function applyTheme(mode) {
+      const r = mode === 'dark' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = r;
+      document.documentElement.setAttribute('data-theme', r);
+      document.documentElement.classList.toggle('dark', r === 'dark');
+      document.documentElement.classList.toggle('theme-light', r === 'light');
+    }
 
     const THEME_KEYS = new Set(['desktop-theme','login-theme','theme-mode','a3k64-theme','login-theme-mode','theme']);
     window.addEventListener('storage', (e) => { if (!e.key||THEME_KEYS.has(e.key)) applyTheme(readThemeMode()); });
@@ -237,7 +262,108 @@
     })();
   </script>
 
-  <script src="../../assets/js/disable-context-menu.js"></script>
-  <script src="../../assets/js/touch-scroll-fix.js"></script>
+  <script src="../../assets/js/disable-context-menu.js?v=20261124-audited"></script>
+  <script src="../../assets/js/touch-scroll-fix.js?v=20261124-audited"></script>
+
+  <!-- AI Tools Popover — Portal tĩnh vào body, position: fixed tính từ viewport -->
+  <div id="sb-ai-popover" class="sb-ai-popover" role="menu" aria-labelledby="sb-ai-trigger" style="display:none;">
+    <button type="button" id="sb-ai-btn-auto" class="sb-ai-item" role="menuitem" aria-label="Tự tính điểm">
+      <span class="sb-ai-ico sb-ai-icon sb-ai-icon-auto" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      </span>
+      <span class="sb-ai-text">
+        <span class="sb-ai-title">Tự tính điểm</span>
+        <span class="sb-ai-desc">Phân tích văn bản / nhập nhanh bằng AI</span>
+      </span>
+    </button>
+    <button type="button" id="sb-ai-btn-scan" class="sb-ai-item" role="menuitem" aria-label="Quét AI">
+      <span class="sb-ai-ico sb-ai-icon sb-ai-icon-scan" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><path d="M11 8v3l2 2"/></svg>
+      </span>
+      <span class="sb-ai-text">
+        <span class="sb-ai-title">Quét AI</span>
+        <span class="sb-ai-desc">Rà soát, đối chiếu dữ liệu bảng điểm</span>
+      </span>
+    </button>
+    <button type="button" id="sb-ai-btn-review" class="sb-ai-item" role="menuitem" aria-label="Nhận xét">
+      <span class="sb-ai-ico sb-ai-icon sb-ai-icon-review" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </span>
+      <span class="sb-ai-text">
+        <span class="sb-ai-title">Nhận xét</span>
+        <span class="sb-ai-desc">Tạo nhận xét tự động cho học sinh / lớp</span>
+      </span>
+    </button>
+    <button type="button" id="btn-sb-class-assistant" class="sb-ai-item" role="menuitem" aria-label="Trợ lí A3K64">
+      <span class="sb-ai-ico sb-ai-icon sb-ai-icon-assistant" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+      </span>
+      <span class="sb-ai-text">
+        <span class="sb-ai-title">Trợ lí A3K64</span>
+        <span class="sb-ai-desc">Hỏi đáp toàn bộ dữ liệu lớp (đa Agent đọc song song)</span>
+      </span>
+    </button>
+    <div class="sb-ai-sep" role="separator" aria-hidden="true"></div>    <button type="button" id="sb-ai-btn-delete" class="sb-ai-item sb-ai-item-danger" role="menuitem" aria-label="Xoá bằng AI">
+      <span class="sb-ai-ico sb-ai-icon sb-ai-icon-delete" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+      </span>
+      <span class="sb-ai-text">
+        <span class="sb-ai-title">Xoá bằng AI</span>
+        <span class="sb-ai-desc">Tìm và xoá nhanh các mục điểm theo yêu cầu</span>
+      </span>
+    </button>
+  </div>
+
+  <!-- Trợ lí A3K64 Modal — Multi-Agent Map-Reduce Chat -->
+  <div id="sb-class-assistant-modal" class="sb-assistant-modal" role="dialog" aria-modal="true" aria-labelledby="sb-assistant-title" hidden style="display:none;">
+    <div class="sb-assistant-dialog">
+      <header class="sb-assistant-header">
+        <div class="sb-assistant-brand">
+          <span class="sb-assistant-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+          </span>
+          <div class="sb-assistant-heading">
+            <h2 id="sb-assistant-title" class="sb-assistant-title">Trợ lí A3K64</h2>
+            <p class="sb-assistant-subtitle">Đa Agent đọc song song toàn bộ dữ liệu lớp &amp; các tuần</p>
+          </div>
+        </div>
+        <div class="sb-assistant-header-actions">
+          <button type="button" id="sb-assistant-clear-btn" class="sb-assistant-icon-btn" title="Xoá cuộc trò chuyện" aria-label="Xoá cuộc trò chuyện">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          </button>
+          <button type="button" id="sb-assistant-close-btn" class="sb-assistant-icon-btn" title="Đóng" aria-label="Đóng">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="sb-assistant-suggestions" class="sb-assistant-suggestions" aria-label="Gợi ý câu hỏi">
+        <button type="button" class="sb-assistant-chip" data-question="Từ đầu năm đến nay điểm cao nhất 1 tuần là bao nhiêu, của ai, tuần mấy?">Điểm cao nhất 1 tuần là bao nhiêu?</button>
+        <button type="button" class="sb-assistant-chip" data-question="Ai bị trừ lỗi đi muộn hoặc nề nếp nhiều nhất từ đầu năm đến giờ?">Ai hay bị trừ đi muộn nhất?</button>
+        <button type="button" class="sb-assistant-chip" data-question="So sánh phong độ điểm trung bình giữa 4 tổ qua các tuần.">So sánh phong độ 4 tổ</button>
+        <button type="button" class="sb-assistant-chip" data-question="Thống kê tình hình nghỉ tập trung và nghỉ ôn thi toàn lớp từ đầu năm.">Thống kê nghỉ học cả năm</button>
+      </div>
+
+      <div id="sb-assistant-messages" class="sb-assistant-messages" role="log" aria-live="polite">
+        <div id="sb-assistant-empty" class="sb-assistant-empty">
+          <div class="sb-assistant-empty-badge">4 Worker Agent + 1 Tổng hợp</div>
+          <p class="sb-assistant-empty-text">Đặt câu hỏi bất kỳ về điểm số, lịch sử cộng/trừ điểm, nghỉ học hoặc trực nhật qua tất cả các tuần của lớp A3K64.</p>
+        </div>
+      </div>
+
+      <div id="sb-assistant-progress" class="sb-assistant-progress" hidden>
+        <span class="sb-assistant-spinner" aria-hidden="true"></span>
+        <span id="sb-assistant-progress-text" class="sb-assistant-progress-text">Đang huy động 4 Agent đọc song song dữ liệu các tuần...</span>
+      </div>
+
+      <form id="sb-assistant-form" class="sb-assistant-composer">
+        <textarea id="sb-assistant-input" class="sb-assistant-input" rows="1" maxlength="1000" placeholder="Hỏi về điểm các tuần, học sinh, tổ, lỗi vi phạm, nghỉ học..." aria-label="Câu hỏi cho Trợ lí A3K64"></textarea>
+        <button type="submit" id="sb-assistant-send-btn" class="sb-assistant-send-btn" aria-label="Gửi câu hỏi">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>Gửi</span>
+        </button>
+      </form>
+    </div>
+  </div>
 </body>
 </html>

@@ -1,7 +1,30 @@
 <!DOCTYPE html>
-<html lang="vi" data-theme="dark">
+<html lang="vi">
 <head>
-  <script src="../assets/js/error-shield.js"></script>
+  <script>
+    (function () {
+      var r = document.documentElement;
+      var tk = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
+      var ak = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+      var m = 'light';
+      try {
+        for (var i = 0; i < tk.length; i++) {
+          var v = localStorage.getItem(tk[i]); v = v ? v.trim().toLowerCase() : '';
+          if (['light','sang','sáng','dark','toi','tối','auto','system'].indexOf(v) >= 0) { m = v; break; }
+        }
+        for (var j = 0; j < ak.length; j++) {
+          var a = localStorage.getItem(ak[j]); a = a ? a.trim() : '';
+          if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(a)) { r.style.setProperty('--desktop-accent', a); r.style.setProperty('--a3-accent', a); break; }
+        }
+      } catch (_) {}
+      var d = ['dark','toi','tối'].indexOf(m) >= 0 ? 'dark' :
+        ((m === 'auto' || m === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      r.dataset.theme = d; r.setAttribute('data-theme', d);
+      r.classList.toggle('dark', d === 'dark'); r.classList.toggle('theme-light', d === 'light');
+      r.style.colorScheme = d;
+    })();
+  </script>
+  <script src="../assets/js/error-shield.js?v=20261124-audited"></script>
 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
@@ -19,29 +42,30 @@
   <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
 
   <!-- Design tokens dùng chung giữa Mobile và Desktop -->
-  <link rel="stylesheet" href="../assets/js/tokens.css">  <!-- Chỉ load CSS mobile (không kéo desktop.css nặng) -->
-  <link rel="stylesheet" href="mobile.css">
+  <link rel="stylesheet" href="../assets/js/tokens.css?v=20261124-audited">  <!-- Chỉ load CSS mobile (không kéo desktop.css nặng) -->
+  <link rel="stylesheet" href="mobile.css?v=20261124-audited">
   <link rel="icon" type="image/x-icon" href="../assets/img/a3k64-ndt.ico" />
+  <style>html,body{margin:0;background:#07111f;color:#f8fafc}html[data-theme="light"],[data-theme="light"] body{background:#f8fafc;color:#0f172a}</style>
 </head>
-<body style="margin:0;background:#07111f">
+<body>
 <div id="mob-offline-banner" role="status" hidden
   style="position:fixed;z-index:10000;top:env(safe-area-inset-top, 0px);left:8px;right:8px;padding:8px 12px;border-radius:8px;background:#92400e;color:#fff;text-align:center;font:14px Inter,sans-serif">
   Đang mất kết nối.
   <button type="button" onclick="if (navigator.onLine) { mobUpdateOfflineBanner(); } else { location.reload(); }"
     style="margin-left:8px;border:0;border-radius:6px;padding:5px 9px;cursor:pointer">Thử lại</button>
 </div>
-<div id="desktop-root" class="win-root theme-dark"></div>
+<div id="desktop-root" class="win-root"></div>
 
 <!-- Config dùng chung trước -->
-<script src="../assets/js/config.js"></script>
-<script src="../assets/js/class-config.js"></script>
-<script src="../assets/js/session.js"></script>
-<script src="../assets/js/ai-proxy.js"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
+<script src="../assets/js/config.js?v=20261124-audited"></script>
+<script src="../assets/js/class-config.js?v=20261124-audited"></script>
+<script src="../assets/js/session.js?v=20261124-audited"></script>
+<script src="../assets/js/ai-proxy.js?v=20261124-audited"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
 <!-- Desktop core (chứa helpers: icons, APPS, state, theme...) -->
-<script src="../assets/js/premium-themes.js"></script>
-<script src="../desktop/desktop.js"></script>
+<script src="../assets/js/premium-themes.js?v=20261124-audited"></script>
+<script src="../desktop/desktop.js?v=20261124-audited"></script>
 <!-- Mobile shell override -->
-<script src="mobile.js"></script>
+<script src="mobile.js?v=20261124-audited"></script>
 <script>
   (async function boot() {
     // Cùng logic phiên dùng chung với desktop/desktop.html (xem assets/js/session.js)
@@ -69,7 +93,7 @@
 
   window.addEventListener('a3k64-logout', () => { A3K64Session.logout(); });
 </script>
-  <script src="../assets/js/disable-context-menu.js"></script>
-  <script src="../assets/js/touch-scroll-fix.js"></script>
+  <script src="../assets/js/disable-context-menu.js?v=20261124-audited"></script>
+  <script src="../assets/js/touch-scroll-fix.js?v=20261124-audited"></script>
 </body>
 </html>

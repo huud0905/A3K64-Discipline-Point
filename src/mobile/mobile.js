@@ -41,7 +41,7 @@ function mobIframeSrc(appKey) {
   const map = {
     dashboard: '../modules/scoreboard/scoreboard-window.html',
     settings:  '../modules/settings/settings-window.html',
-    students:  '../modules/seating/seating-window.html',
+    students:  '../modules/seating/seating-window.html?v=20261124-audited',
     profile:   '../modules/profile/profile-window.html',
     duty:      '../modules/duty/duty-window.html',
     summary:   '../modules/summary/summary-window.html',
@@ -70,17 +70,58 @@ const _mobIframeTimers = new Map();
 // vốn đã được mobile shell nạp trước mobile.js.
 function mobSendTheme(frame) {
   try {
-    frame?.contentWindow?.postMessage({ type: 'theme_change', theme: resolvedTheme, accent }, '*');
-    // Tương thích với các module hiện đang nghe tên sự kiện cũ.
-    frame?.contentWindow?.postMessage({ type: 'a3k64-theme-change', theme: resolvedTheme, accent }, '*');
-    frame?.contentWindow?.postMessage({
-      type: 'a3-accent-sync',
-      ...computeAccentVars(accent),
-      theme: resolvedTheme,
-    }, '*');
+    if (frame && frame.contentWindow && frame.contentWindow !== window) {
+      frame.contentWindow.postMessage({ type: 'theme_change', theme: resolvedTheme, accent }, '*');
+      // Tương thích với các module hiện đang nghe tên sự kiện cũ.
+      frame.contentWindow.postMessage({ type: 'a3k64-theme-change', theme: resolvedTheme, accent }, '*');
+      frame.contentWindow.postMessage({
+        type: 'a3-accent-sync',
+        ...computeAccentVars(accent),
+        theme: resolvedTheme,
+      }, '*');
+    }
   } catch {}
 }
 
+let _isApplyingMobilePrefs = false;
+let _lastAppliedMobilePrefsSig = '';
+
+function mobApplyAllPersonalization(p) {
+  if (_isApplyingMobilePrefs) return;
+  const sig = JSON.stringify(p || {}) + '|' + readAccent() + '|' + readTheme();
+  if (sig === _lastAppliedMobilePrefsSig) return;
+  _isApplyingMobilePrefs = true;
+  try {
+    _lastAppliedMobilePrefsSig = sig;
+    accent = readAccent();
+    resolvedTheme = readTheme();
+    if (typeof applyAccentVars === 'function') applyAccentVars();
+    if (typeof applyThemeClass === 'function') applyThemeClass();
+    const root = document.getElementById('desktop-root');
+    if (root) {
+      root.className = 'win-root theme-' + resolvedTheme;
+    }
+    if (document.documentElement) {
+      document.documentElement.setAttribute('data-theme', resolvedTheme);
+    }
+    Object.values(mobOpenedApps).forEach(mobSendTheme);
+  } finally {
+    _isApplyingMobilePrefs = false;
+  }
+}
+
+window.addEventListener('a3-prefs-synced', (ev) => mobApplyAllPersonalization(ev.detail?.personalization));
+
+if (typeof BroadcastChannel !== 'undefined') {
+  try {
+    const _authChan = new BroadcastChannel('a3k64-auth');
+    _authChan.addEventListener('message', (ev) => {
+      if (ev.data?.type === 'personalization') {
+        mobApplyAllPersonalization(ev.data.personalization);
+      }
+    });
+  } catch (_) {}
+}
 function mobStartIframeTimer(appKey) {
   clearTimeout(_mobIframeTimers.get(appKey));
   _mobIframeTimers.set(appKey, setTimeout(() => {
@@ -587,10 +628,7 @@ window.initDesktop = function(desktopUser) {
     return;
   }
 
-  const root = document.getElementById('desktop-root');
-  if (!root) return;
-  root.className = `win-root theme-${resolvedTheme}`;
-  applyAccentVars();
+  mobApplyAllPersonalization();
   applyDisplayScale();
 
   // Trang mobile.html chỉ nạp mobile.css — luôn giữ mobile shell an toàn
@@ -633,7 +671,7 @@ window.addEventListener('resize', () => {
 });/* ── Sync theme / accent changes into mobile shell ── */
 window.addEventListener('storage', (e) => {
   if (!isMobile() && !isMobileDeviceUA()) return;
-  const RELEVANT = ['login-accent','accent-color','accent','desktop-accent','a3k64-accent','a3k64-theme','login-theme','desktop-theme','theme-mode','a3k64-display-scale'];
+  const RELEVANT = ['login-accent','accent-color','accent','desktop-accent','desktop-accent-color','a3k64-accent','a3k64-theme','login-theme','login-theme-mode','desktop-theme','theme-mode','theme','a3k64-display-scale'];
   if (e.key && !RELEVANT.includes(e.key)) return;
   accent = readAccent();
   resolvedTheme = readTheme();

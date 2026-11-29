@@ -7,8 +7,61 @@
 (function () {
   'use strict';
 
-  /* ---------- Accent Sync (6 biến CSS) ---------- */
+  /* ---------- Theme + Accent Sync ---------- */
+  var THEME_KEYS = ['desktop-theme','login-theme','login-theme-mode','theme-mode','theme','a3k64-theme'];
   var ACCENT_KEYS = ['desktop-accent','desktop-accent-color','accent-color','accent','login-accent','a3k64-accent'];
+  var THEME_MODES = ['light','sang','sáng','dark','toi','tối','auto','system'];
+
+  function resolveThemeMode(raw) {
+    var mode = String(raw || '').trim().toLowerCase();
+    if (['dark','toi','tối'].indexOf(mode) >= 0) return 'dark';
+    if (mode === 'auto' || mode === 'system') {
+      return typeof window !== 'undefined' && window.matchMedia &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    return 'light';
+  }
+  function readThemeFromStorage() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        for (var i = 0; i < THEME_KEYS.length; i++) {
+          var value = localStorage.getItem(THEME_KEYS[i]);
+          var mode = value ? value.trim().toLowerCase() : '';
+          if (THEME_MODES.indexOf(mode) >= 0) return mode;
+        }
+      }
+    } catch (_) {}
+    var root = typeof document !== 'undefined' && document.documentElement;
+    return (root && root.dataset && root.dataset.theme) ||
+      (root && root.getAttribute && root.getAttribute('data-theme')) || 'light';
+  }
+  function applyTheme(mode) {
+    var resolved = resolveThemeMode(mode || readThemeFromStorage());
+    if (typeof document === 'undefined') return;
+    var root = document.documentElement;
+    if (root) {
+      if (!root.dataset) root.dataset = {};
+      root.dataset.theme = resolved;
+      if (root.setAttribute) root.setAttribute('data-theme', resolved);
+      if (root.style) root.style.colorScheme = resolved;
+      if (root.classList) {
+        root.classList.toggle('dark', resolved === 'dark');
+        root.classList.toggle('theme-dark', resolved === 'dark');
+        root.classList.toggle('theme-light', resolved === 'light');
+      }
+    }
+    var body = document.body;
+    if (body) {
+      if (body.dataset) body.dataset.theme = resolved;
+      if (body.classList) {
+        body.classList.toggle('dark', resolved === 'dark');
+        body.classList.toggle('theme-dark', resolved === 'dark');
+        body.classList.toggle('theme-light', resolved === 'light');
+      }
+    }
+  }
+  if (typeof window !== 'undefined') window.applySummaryTheme = applyTheme;
+
   function hexToRgb(hex) {
     var h = hex.replace('#','');
     if (h.length === 3) h = h.split('').map(function(c){return c+c;}).join('');
@@ -29,7 +82,9 @@
       '--a3-accent-hover': hover,
       '--a3-accent-soft': soft,
       '--a3-accent-border': border,
-      '--a3-accent-contrast': contrast
+      '--a3-accent-contrast': contrast,
+      '--desktop-accent': hex,
+      '--accent': hex
     };
   }
   function applyAccentVars(vars) {
@@ -48,22 +103,25 @@
     return '#14b8a6';
   }
   function initAccentSync() {
-    var hex = readAccentFromStorage();
-    applyAccentVars(computeAccentVars(hex));
+    applyTheme(readThemeFromStorage());
+    applyAccentVars(computeAccentVars(readAccentFromStorage()));
     window.addEventListener('storage', function(e) {
-      if (ACCENT_KEYS.indexOf(e.key) >= 0 && e.newValue && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(e.newValue.trim())) {
-        applyAccentVars(computeAccentVars(e.newValue.trim()));
+      if (THEME_KEYS.indexOf(e.key) >= 0) {
+        applyTheme(e.newValue || readThemeFromStorage());
+      }
+      if (ACCENT_KEYS.indexOf(e.key) >= 0) {
+        applyAccentVars(computeAccentVars(readAccentFromStorage()));
       }
     });
     window.addEventListener('message', function(e) {
-      if (!e.data) return;
-      if (e.data.type === 'a3-accent-sync' || e.data.type === 'a3k64-accent-sync') {
-        var hex = e.data.color;
-        if (hex && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex)) applyAccentVars(computeAccentVars(hex));
+      if (!e.data || ['a3-accent-sync','a3k64-accent-sync','a3k64-theme-change','a3-theme-sync'].indexOf(e.data.type) < 0) return;
+      var hex = e.data.accent || e.data.color;
+      if (typeof hex === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex.trim())) {
+        applyAccentVars(computeAccentVars(hex.trim()));
       }
+      if (e.data.theme) applyTheme(e.data.theme);
     });
   }
-
   /* ---------- tiện ích ---------- */
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var esc = function (s) { return window.a3k64EscapeHtml(s); };   // dùng chung — xem shared/esc.js

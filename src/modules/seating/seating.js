@@ -49,20 +49,38 @@
     style.setProperty('--a3-accent-contrast', luminance > .179 ? '#000000' : '#ffffff');
   }
 
+  function applyModuleTheme(rawTheme) {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const raw = String(rawTheme || localStorage.getItem('desktop-theme') || localStorage.getItem('login-theme') || localStorage.getItem('theme-mode') || localStorage.getItem('a3k64-theme') || 'light').trim().toLowerCase();
+    const resolved = (raw === 'auto' || raw === 'system')
+      ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+      : (['dark', 'toi', 'tối'].includes(raw) ? 'dark' : 'light');
+    document.documentElement.dataset.theme = resolved;
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.classList.toggle('dark', resolved === 'dark');
+    document.documentElement.classList.toggle('theme-light', resolved === 'light');
+    document.documentElement.style.colorScheme = resolved;
+  }
+
   apply(read());
   window.addEventListener('message', event => {
-    if (event.origin !== location.origin) return;
+    if (event.origin && event.origin !== 'null' && typeof location !== 'undefined' && location.origin && location.origin !== 'null' && event.origin !== location.origin) return;
     const data = event.data;
-    if (!data || !['a3-accent-sync', 'a3k64-accent-sync'].includes(data.type)) return;
-    apply(data.accent || data.color);
+    if (!data) return;
+    if (['a3-accent-sync', 'a3k64-accent-sync'].includes(data.type)) {
+      if (data.accent || data.color) apply(data.accent || data.color);
+      if (data.theme) applyModuleTheme(data.theme);
+    } else if (data.type === 'a3k64-theme-change' || data.type === 'theme_change') {
+      if (data.theme) applyModuleTheme(data.theme);
+    }
   });
   window.addEventListener('storage', event => {
     if (event.key === null || keys.includes(event.key)) apply(read());
+    if (event.key === null || ['desktop-theme', 'login-theme', 'login-theme-mode', 'theme-mode', 'theme', 'a3k64-theme'].includes(event.key)) applyModuleTheme();
   });
 })();
 
 /* ---------- Storage keys ---------- */
-const SEAT_STORAGE_KEY     = 'a3k64-seating-map-v1';
 const SEAT_DB_KEY          = 'a3k64-seating-sheet-local-db-v1';
 const SEAT_CURRENT_KEY     = 'a3k64-seating-sheet-current-id-v1';
 const SEAT_PUBLISH_PREFIX  = 'a3k64-seating-publish-lite-v1:';
@@ -96,7 +114,7 @@ function clampNum(v, min, max, fallback) {
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
 function normalizeWindowList(list, fallback) {
-  const src = Array.isArray(list) && list.length ? list : fallback;
+  const src = Array.isArray(list) ? list : fallback;
   return src.slice(0, 4).map((w, i) => ({
     top:    clampNum(w && w.top,    2, 96, fallback[i]?.top || (10 + i * 25)),
     height: clampNum(w && w.height, 30, 260, fallback[i]?.height || 90),
@@ -234,8 +252,6 @@ function loadSeatState() {
     }
   } catch (e) { /* ignore */ }
   return cloneState(SEAT_DEFAULT);
-}function saveSeatState(s) {
-  localStorage.setItem(SEAT_STORAGE_KEY, JSON.stringify(s));
 }
 function findSeat(state, name) {
   const want = seatNorm(name);
@@ -300,8 +316,16 @@ function persistLayoutToDb(id, seats, room, metaHint) {
   let item = items.find(i => i.id === id);
   const now = new Date().toISOString();
   if (!item) {
-    item = Object.assign({ id, title: metaHint?.title || '', active: true, createdAt: now, updatedAt: now }, metaHint || {});
+    item = Object.assign({ id, title: metaHint?.title || '', isActive: true, active: true, createdAt: now, updatedAt: now }, metaHint || {});
     items.push(item);
+  } else if (metaHint) {
+    if (metaHint.title != null) item.title = metaHint.title;
+    if (metaHint.version != null) item.version = metaHint.version;
+    if (metaHint.active != null || metaHint.isActive != null) {
+      const act = Boolean(metaHint.isActive ?? metaHint.active);
+      item.isActive = act;
+      item.active = act;
+    }
   }
   item.layout = { seats, room: room || item.layout?.room || cloneRoom(SEAT_DEFAULT_ROOM), exportedAt: now };
   item.updatedAt = now;
@@ -343,19 +367,45 @@ function saveSheet(sheets, id, title, seats, room) {
   localStorage.setItem(SEAT_CURRENT_KEY, item.id);
   return { items, item };
 }
-/* ---------- Khoá chỗ ngồi từng học sinh ----------
+/* ---------- Khoá chỗ ngồi từng học sinh (phạm vi theo từng sơ đồ) ----------
  * Học sinh đã "ok chỗ" thì khoá lại — nút Random sẽ bỏ qua, kéo-thả cũng
  * chặn luôn (không tự dưng bị đẩy đi khi người khác chỉnh sửa). Lưu local
- * theo tên học sinh (không phụ thuộc sơ đồ nào), không cần đồng bộ backend. */
-function loadLockedStudents() {
+ * theo từng sheetId để Reset / xoá sơ đồ chỉ tác động đúng sơ đồ đó. */
+function readAllLockedMap() {
   try {
-    const arr = JSON.parse(localStorage.getItem(SEAT_LOCKED_KEY) || '[]');
-    return new Set(Array.isArray(arr) ? arr.filter(Boolean) : []);
-  } catch { return new Set(); }
+    const raw = JSON.parse(localStorage.getItem(SEAT_LOCKED_KEY) || 'null');
+    if (Array.isArray(raw)) return { __legacy: raw.filter(Boolean) };
+    if (raw && typeof raw === 'object') return raw;
+  } catch { /* ignore */ }
+  return {};
 }
-function saveLockedStudents(set) {
-  try { localStorage.setItem(SEAT_LOCKED_KEY, JSON.stringify(Array.from(set))); } catch { /* ignore */ }
-}function publishKey(id) { return `${SEAT_PUBLISH_PREFIX}${id}`; }
+function loadLockedStudents(sheetId) {
+  const key = sheetId || '__default';
+  const map = readAllLockedMap();
+  if (Array.isArray(map[key])) return new Set(map[key].filter(Boolean));
+  if (Array.isArray(map.__legacy)) return new Set(map.__legacy.filter(Boolean));
+  return new Set();
+}
+function saveLockedStudents(sheetId, set) {
+  try {
+    const key = sheetId || '__default';
+    const map = readAllLockedMap();
+    delete map.__legacy;
+    map[key] = Array.from(set || []);
+    localStorage.setItem(SEAT_LOCKED_KEY, JSON.stringify(map));
+  } catch { /* ignore */ }
+}
+function deleteLockedStudents(sheetId) {
+  if (!sheetId) return;
+  try {
+    const map = readAllLockedMap();
+    if (Object.prototype.hasOwnProperty.call(map, sheetId)) {
+      delete map[sheetId];
+      localStorage.setItem(SEAT_LOCKED_KEY, JSON.stringify(map));
+    }
+  } catch { /* ignore */ }
+}
+function publishKey(id) { return `${SEAT_PUBLISH_PREFIX}${id}`; }
 function readPublish(id) {
   try { return JSON.parse(localStorage.getItem(publishKey(id)) || 'null') || { status: 'private' }; }
   catch { return { status: 'private' }; }
@@ -372,12 +422,11 @@ function writePublish(id, config) { localStorage.setItem(publishKey(id), JSON.st
 let gasUrl     = null;
 let dataSource = 'local'; // 'local' | 'gas'
 let userRole   = null;    // role của người đang đăng nhập (từ desktop session)
-let userGroup  = null;    // số tổ của người đang đăng nhập (từ desktop session)
 
-// Chỉ GVCN và lớp trưởng được sửa sơ đồ / xem sơ đồ khi đang riêng tư.
-// Khớp với quyền phía backend (A3SeatFinal_canEditRole_ trong api.gs) —
-// đổi ở đây thì nhớ đổi cả bên đó.
-const SEAT_EDIT_ROLES = ['gvcn', 'loptruong'];
+// Chỉ GVCN, lớp trưởng và admin được sửa sơ đồ / xem sơ đồ khi đang riêng tư.
+// Khớp với quyền phía backend (seatingCanEdit trong worker.js) —
+// seatRoleNorm bỏ dấu/gạch dưới nên 'lop_truong' và 'loptruong' đều thành 'loptruong'.
+const SEAT_EDIT_ROLES = ['gvcn', 'loptruong', 'admin'];
 function seatRoleNorm(v) {
   return String(v || '').trim().toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -440,8 +489,10 @@ function seatStatusFromApi(apiStatus) {
   return 'private'; // 'private' hoặc giá trị lạ
 }
 
-function canViewSeating(status, previewStudents) {
+function canViewSeating(status, previewStudents, access) {
   if (canEditSeating()) return true;
+  if (access && access.allowed === true) return true;
+  if (access && access.allowed === false) return false;
   if (status === 'published') return true;
   if (status === 'preview') return isInPreviewList(previewStudents);
   return false;
@@ -465,27 +516,66 @@ function readSeatingToken() {
   } catch { return ''; }
 }
 async function fetchFromGas(params = {}) {
-  try {
-    const url = new URL(gasUrl);
-    Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
-    url.searchParams.set('t', String(Date.now()));
-    const token = readSeatingToken();
-    const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow', headers: token ? { Authorization: `Bearer ${token}` } : {} });    return await res.json();
-  } catch { return null; }
+  if (!gasUrl) throw new Error('Thiếu địa chỉ kết nối máy chủ.');
+  const url = new URL(gasUrl);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v));
+  url.searchParams.set('t', String(Date.now()));
+  const token = readSeatingToken();
+  const res = await fetch(url.toString(), {
+    method: 'GET',
+    redirect: 'follow',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const err = new Error(`HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const json = await res.json();
+  if (!json || typeof json !== 'object') {
+    throw new Error('Phản hồi máy chủ không hợp lệ.');
+  }
+  if (json.ok === false && !json.restricted && !json.conflict) {
+    const err = new Error(json.error || 'Yêu cầu thất bại.');
+    err.code = json.code || 'API_ERROR';
+    err.payload = json;
+    throw err;
+  }
+  return json;
 }
 async function postToGas(action, payload = {}) {
-  if (!gasUrl) return null;
+  if (!gasUrl) throw new Error('Thiếu địa chỉ kết nối máy chủ.');
+  const body = JSON.stringify({ action, ...payload });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
+  let res;
   try {
-    const body = JSON.stringify({ action, ...payload });
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25000);
-    let res;
-    try {
-      const token = readSeatingToken();
-      res = await fetch(gasUrl, { method: 'POST', body, signal: controller.signal, headers: token ? { Authorization: `Bearer ${token}` } : {} });
-    }    finally { clearTimeout(timeoutId); }
-    return await res.json();
-  } catch { return null; }
+    const token = readSeatingToken();
+    res = await fetch(gasUrl, {
+      method: 'POST',
+      body,
+      signal: controller.signal,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+  if (!res.ok) {
+    const err = new Error(`HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  const json = await res.json();
+  if (!json || typeof json !== 'object') {
+    throw new Error('Phản hồi máy chủ không hợp lệ.');
+  }
+  if (json.ok === false && !json.restricted && !json.conflict) {
+    const err = new Error(json.error || 'Thao tác thất bại.');
+    err.code = json.code || 'API_ERROR';
+    err.payload = json;
+    throw err;
+  }
+  return json;
 }
 function gasData(json) { return json?.data || json || {}; }
 
@@ -503,13 +593,33 @@ async function gasGetChart(id) {
   const rawStatus = json?.status || data.status || '';
   return { chart: data.chart || null, restricted: !!(json?.restricted || data.restricted), status: seatStatusFromApi(rawStatus) };
 }
-async function gasSaveChart(id, title, seats, room) {
-  const json = await postToGas('saveSeatingChart', {
-    id: id || '', title, layout: { seats, room: room || cloneRoom(SEAT_DEFAULT_ROOM) }, makeActive: true,
-    role: userRole || '', actor: { name: userName, role: userRole },
-  });
-  const data = gasData(json);
-  return { chart: data.chart || null, error: json?.ok === false ? (json.error || '') : (data.error || '') };
+async function gasSaveChart(id, title, seats, room, opts = {}) {
+  const body = {
+    id: id || '',
+    title,
+    layout: { seats, room: room || cloneRoom(SEAT_DEFAULT_ROOM) },
+    makeActive: opts.makeActive !== false,
+    role: userRole || '',
+    actor: { name: userName, role: userRole },
+  };
+  if (id && Number(opts.expectedVersion) > 0) {
+    body.expectedVersion = Number(opts.expectedVersion);
+  }
+  try {
+    const json = await postToGas('saveSeatingChart', body);
+    const data = gasData(json);
+    if (json?.conflict || data?.conflict) {
+      return {
+        chart: null,
+        conflict: true,
+        serverVersion: json?.serverVersion ?? data?.serverVersion ?? null,
+        error: json?.error || data?.error || 'Sơ đồ đã được người khác cập nhật.',
+      };
+    }
+    return { chart: data.chart || null, conflict: false, error: json?.ok === false ? (json.error || '') : (data.error || '') };
+  } catch (err) {
+    return { chart: null, conflict: false, error: err?.message || 'Lỗi kết nối máy chủ.' };
+  }
 }
 async function gasGetAccess(chartId, chartTitle) {
   const data = gasData(await fetchFromGas({ action: 'getSeatingAccess', chartId: chartId || '', chartTitle: chartTitle || '', role: userRole || '' }));
@@ -521,7 +631,13 @@ async function gasGetAccess(chartId, chartTitle) {
 // (~6-8s) xuống còn 1 call (~3-4s). Fallback về 2 call riêng nếu backend
 // chưa hỗ trợ action này (data.chart === undefined && data.access === undefined).
 async function gasGetChartWithAccess(id, chartTitle) {
-  const json = await fetchFromGas({ action: 'getSeatingChartWithAccess', id: id || '', chartTitle: chartTitle || '', role: userRole || '' });
+  let json;
+  try {
+    json = await fetchFromGas({ action: 'getSeatingChartWithAccess', id: id || '', chartTitle: chartTitle || '', role: userRole || '' });
+  } catch (err) {
+    if (err && err.code === 'API_ERROR' && /unknown|action|not found/i.test(String(err.message || ''))) return null;
+    throw err;
+  }
   const data = gasData(json);
   // Nếu backend chưa hỗ trợ action mới → trả null để caller fallback
   if (data.chart === undefined && data.access === undefined && !data.restricted) return null;
@@ -535,21 +651,26 @@ async function gasGetChartWithAccess(id, chartTitle) {
   };
 }
 async function gasSaveAccess(chartId, chartTitle, status, previewStudents) {
-  const json = await postToGas('saveSeatingAccess', {
-    chartId: chartId || '', chartTitle: chartTitle || '', status: seatStatusToApi(status),
-    previewStudents: previewStudents || '',
-    role: userRole || '', actor: { name: userName, role: userRole },
-  });
-  const data = gasData(json);
-  const rawAcc = data.access || null;
-  const normAcc = rawAcc ? { ...rawAcc, status: seatStatusFromApi(rawAcc.status || 'private') } : null;
-  return { access: normAcc, error: json?.error || data.error || null };
+  try {
+    const json = await postToGas('saveSeatingAccess', {
+      chartId: chartId || '', chartTitle: chartTitle || '', status: seatStatusToApi(status),
+      previewStudents: previewStudents || '',
+      role: userRole || '', actor: { name: userName, role: userRole },
+    });
+    const data = gasData(json);
+    const rawAcc = data.access || null;
+    const normAcc = rawAcc ? { ...rawAcc, status: seatStatusFromApi(rawAcc.status || 'private') } : null;
+    return { access: normAcc, error: json?.error || data.error || null };
+  } catch (err) {
+    return { access: null, error: err?.message || 'Lỗi kết nối máy chủ.' };
+  }
 }
 
 /* ---------- App state ---------- */
 let seatState      = loadSeatState();
 let sheets         = ensureDb(seatState);       // fallback cục bộ, ghi đè bằng dữ liệu GAS trong boot() nếu có
 let currentId      = currentSheetId(sheets);
+let currentVersion = Number(sheets.find(i => i.id === currentId)?.version || 0);
 let publishConfig  = readPublish(currentId);
 let roomConfig     = normalizeRoom(sheets.find(i => i.id === currentId)?.layout?.room);
 let query          = '';
@@ -557,32 +678,45 @@ let editMode       = false;
 let selectOpen     = false;
 let modal          = null;   // null | 'create' | 'publish' | 'manage' | 'sheets'
 let modalOpening   = false;  // true trong lượt render() đầu tiên sau openModal() — kích hoạt fade-in
+let modalCloseTimer = null;  // timer fade-out của closeModal()
 let dragPayload    = null;   // { type, name, pos? }
 let dragFrontIndex = null;   // index đang kéo trong hàng BÀN GV/BẢNG/CỬA
-let roomDrag        = null;  // di chuyển tự do cửa sổ/cửa bằng chuột
-let roomResize       = null; // đổi kích thước cửa sổ/cửa bằng chuột
+let selectedPayload = null;  // { type, name, pos? } — chạm để chọn trên màn hình cảm ứng
+let selectedFrontIndex = null;
+let roomDrag        = null;  // di chuyển tự do cửa sổ/cửa bằng pointer
+let roomResize       = null; // đổi kích thước cửa sổ/cửa bằng pointer
 let sidebarCollapsed = false; // true khi người dùng ẩn sidebar
 // Mobile: gộp toàn bộ .seat-tools (chọn sơ đồ, tìm kiếm, bật sửa, icon
 // phụ, hành động chính) vào 1 drawer thu gọn sau nút "Công cụ" để board
 // có nhiều chỗ hơn trên màn hẹp — xem @media(max-width:600px) seating.css
 let mobileToolsOpen = false;
-let lockedStudents  = loadLockedStudents(); // Set<string> — tên học sinh đã khoá chỗ
+let lockedStudents  = loadLockedStudents(currentId); // Set<string> — tên học sinh đã khoá chỗ trong sơ đồ hiện tại
 
 /* ---------- Tự động lưu ----------
  * Mọi thay đổi (kéo-thả, random, reset, đổi cửa/cửa sổ...) không cần bấm
  * "Lưu sơ đồ" nữa — tự lưu ngầm sau một nhịp ngắn (debounce) để gộp nhiều
  * thao tác liên tiếp lại thành 1 lần lưu, tránh spam request lên Sheet. */
 const SEAT_AUTOSAVE_DELAY_MS = 900;
-let isDirty       = false;  // có thay đổi chưa được lưu (kể cả đang trong lúc debounce)
-let isSavingNow   = false;
-let autosaveTimer = null;
+let isDirty             = false;  // có thay đổi chưa được lưu (kể cả đang trong lúc debounce)
+let isSavingNow         = false;
+let autosaveTimer       = null;
+let dirtyGeneration     = 0;      // tăng mỗi markDirty() để lần lưu cũ không xoá nhầm cờ dirty của sửa mới
+let pendingSaveRequested = false;
+let pendingSaveLoud      = false;
+let conflictPromptOpen   = false;
 
 /* User from desktop session */
 function readDesktopUser() {
-  try { return JSON.parse(sessionStorage.getItem('a3k64-user') || 'null'); } catch { return null; }
+  try {
+    return JSON.parse(sessionStorage.getItem('a3k64-user') || localStorage.getItem('a3k64-user') || 'null');
+  } catch { return null; }
 }
-const desktopUser = readDesktopUser();
-const userName    = desktopUser?.displayName || null;
+function readDesktopUserName(u) {
+  const user = u || readDesktopUser();
+  return user?.displayName || user?.fullName || user?.name || user?.username || null;
+}
+let desktopUser = readDesktopUser();
+let userName    = readDesktopUserName(desktopUser);
 
 
 /* ---------- Thông báo (sidebar) ---------- */
@@ -590,6 +724,7 @@ const userName    = desktopUser?.displayName || null;
 /* Đánh dấu vừa có thay đổi, hẹn giờ tự lưu (debounce). Gọi sau mọi thao tác
  * sửa sơ đồ (kéo-thả ghế, random, reset, đổi cửa/cửa sổ/hàng đầu lớp...). */
 function markDirty() {
+  dirtyGeneration += 1;
   isDirty = true;
   updateSaveStatus();
   clearTimeout(autosaveTimer);
@@ -648,9 +783,10 @@ function render() {
   const previewStudents = publishConfig.previewStudents || publishConfig.preview_students || '';
 
   // Không đủ quyền xem → màn hình chặn.
-  if (!canViewSeating(status, previewStudents)) {
+  if (!canViewSeating(status, previewStudents, publishConfig)) {
     if (modal) modal = null;
     root.innerHTML = renderSeatBlocked(status);
+    bindBlockedEvents();
     return;
   }
   // Người xem thường (không sửa được) không có lý do gì để mở modal quản lý.
@@ -749,8 +885,9 @@ function render() {
                 : `<div class="seat-notif-empty">Không tìm thấy học sinh.</div>`)
             : filteredStudents.map(name => {
                 const hit = Boolean(q && seatNorm(name).includes(q));
+                const isSel = Boolean(editable && editMode && selectedPayload?.type === 'student' && selectedPayload.name === name);
                 const fullN = seatFullName(name);
-                return `<div class="seat-student-card${hit ? ' highlight' : ''}" draggable="${editable && editMode}" data-student="${escH(name)}" title="${escH(fullN)}">
+                return `<div class="seat-student-card${hit ? ' highlight' : ''}${isSel ? ' is-selected' : ''}" draggable="${editable && editMode}" data-student="${escH(name)}" title="${escH(fullN)}">
                   <span>${escH(name)}</span><small>${escH(fullN !== name ? fullN : 'Chưa xếp')}</small>
                 </div>`;
               }).join('')
@@ -776,6 +913,7 @@ function render() {
     </div>
     </div><!-- /seat-board-col -->
   </div>
+  ${renderModal(currentTitle, publishConfig)}
 </div>
 `;
 
@@ -783,24 +921,22 @@ function render() {
   scheduleFitBoard();
 }
 
-/* Nội dung bên trong .seat-board (cửa sổ/cửa/layout ghế/front/modal) — tách
+/* Nội dung bên trong .seat-board (cửa sổ/cửa/layout ghế/front) — tách
  * riêng để có thể patch lại một mình khi chỉ đổi editMode/seatState/roomConfig,
  * KHÔNG cần render() lại toàn bộ app (mất scroll, focus, animation...). */
-function renderBoardInner(editable, q, currentTitle, pubConfig) {
-  currentTitle = currentTitle ?? (sheets.find(i => i.id === currentId)?.title || 'Sơ đồ 1');
-  pubConfig = pubConfig ?? publishConfig;
+function renderBoardInner(editable, q, _currentTitle, _pubConfig) {
   return `
         ${roomConfig.windows.left.map((w, i) => `<div class="seat-room-window left${editable && editMode ? ' room-draggable' : ''}"
-          style="top:${w.top}%;height:${w.height}px" data-room-type="window" data-room-side="left" data-room-index="${i}">
-          ${editable && editMode ? `<span class="seat-room-resize" data-room-resize="1"></span>` : ''}
+          style="top:${w.top}%;height:${w.height}px${editable && editMode ? ';touch-action:none' : ''}" data-room-type="window" data-room-side="left" data-room-index="${i}">
+          ${editable && editMode ? `<span class="seat-room-resize" data-room-resize="1" style="touch-action:none"></span>` : ''}
         </div>`).join('')}
         ${roomConfig.windows.right.map((w, i) => `<div class="seat-room-window right${editable && editMode ? ' room-draggable' : ''}"
-          style="top:${w.top}%;height:${w.height}px" data-room-type="window" data-room-side="right" data-room-index="${i}">
-          ${editable && editMode ? `<span class="seat-room-resize" data-room-resize="1"></span>` : ''}
+          style="top:${w.top}%;height:${w.height}px${editable && editMode ? ';touch-action:none' : ''}" data-room-type="window" data-room-side="right" data-room-index="${i}">
+          ${editable && editMode ? `<span class="seat-room-resize" data-room-resize="1" style="touch-action:none"></span>` : ''}
         </div>`).join('')}
         <div class="seat-room-door ${roomConfig.door.side}${editable && editMode ? ' room-draggable' : ''}"
-          style="top:${roomConfig.door.top}%;height:${roomConfig.door.height}px" data-room-type="door">
-          ${editable && editMode ? `<span class="seat-room-resize" data-room-resize="1"></span>` : ''}
+          style="top:${roomConfig.door.top}%;height:${roomConfig.door.height}px${editable && editMode ? ';touch-action:none' : ''}" data-room-type="door">
+          ${editable && editMode ? `<span class="seat-room-resize" data-room-resize="1" style="touch-action:none"></span>` : ''}
         </div>
         <div class="seat-back-label">CUỐI LỚP</div>
         <div class="seat-layout">
@@ -809,16 +945,13 @@ function renderBoardInner(editable, q, currentTitle, pubConfig) {
           ${renderSide('right', q)}
         </div>
         <div class="seat-front">
-          ${roomConfig.front.map((f, i) => `<span class="${(String(f.key).replace(/[^a-zA-Z0-9_-]/g, '') || 'front-slot')}"
+          ${roomConfig.front.map((f, i) => `<span class="${(String(f.key).replace(/[^a-zA-Z0-9_-]/g, '') || 'front-slot')}${editable && editMode && selectedFrontIndex === i ? ' is-selected' : ''}"
             draggable="${editable && editMode}" data-front-index="${i}">
             <span class="seat-front-icon">${seatIcon(f.icon, 15)}</span>
             ${escH(f.label)}
           </span>`).join('')}
         </div>
         <div class="seat-approve">GVCN: Võ Thị Ngọc Tân – Đã Duyệt</div>
-
-        <!-- Modal chỉ che khu vực sơ đồ -->
-        ${renderModal(currentTitle, pubConfig)}
   `;
 }
 
@@ -869,6 +1002,10 @@ function refreshEditToolbarUI() {
 /* Bật/tắt chế độ sửa mà không reload cả app — chỉ patch board + toolbar. */
 function toggleEditMode() {
   editMode = !editMode;
+  if (!editMode) {
+    selectedPayload = null;
+    selectedFrontIndex = null;
+  }
   if (modal) { render(); return; }
   refreshEditToolbarUI();
   renderBoard();
@@ -897,18 +1034,12 @@ function refreshSidebarList() {
   } else {
     listEl.innerHTML = filtered.map(name => {
       const hit   = Boolean(q2 && seatNorm(name).includes(q2));
+      const isSel = Boolean(editable2 && editMode && selectedPayload?.type === 'student' && selectedPayload.name === name);
       const fullN = seatFullName(name);
-      return `<div class="seat-student-card${hit ? ' highlight' : ''}" draggable="${editable2 && editMode}" data-student="${escH(name)}" title="${escH(fullN)}">
+      return `<div class="seat-student-card${hit ? ' highlight' : ''}${isSel ? ' is-selected' : ''}" draggable="${editable2 && editMode}" data-student="${escH(name)}" title="${escH(fullN)}">
         <span>${escH(name)}</span><small>${escH(fullN !== name ? fullN : 'Chưa xếp')}</small>
       </div>`;
     }).join('');
-    if (editable2 && editMode) {
-      listEl.querySelectorAll('[data-student]').forEach(card => {
-        card.addEventListener('dragstart', () => {
-          dragPayload = { type: 'student', name: card.dataset.student };
-        });
-      });
-    }
   }
 }
 
@@ -949,6 +1080,14 @@ function seatIcon(name, size = 18) {
 // Man hinh chan xem - hien cho nguoi khong phai GVCN/lop truong khi so do
 // dang o trang thai rieng tu (chua cong bo).
 function renderSeatBlocked(_status) {
+  const switcher = sheets.length > 1 ? `
+        <div class="seat-blocked-switcher" style="margin-top:12px;">
+          <label style="display:grid;gap:6px;font-size:12.5px;font-weight:700;text-align:left;">Chuyển sang sơ đồ khác
+            <select id="blocked-sheet-select" style="height:38px;border-radius:10px;padding:0 10px;border:1px solid var(--seat-line);background:var(--seat-card);color:var(--seat-text);font-family:inherit;font-weight:600;">
+              ${sheets.map(item => `<option value="${escH(item.id)}"${item.id === currentId ? ' selected' : ''}>${escH(item.title || 'Sơ đồ')}</option>`).join('')}
+            </select>
+          </label>
+        </div>` : '';
   return `<div class="seat-app">
     <div class="seat-blocked">
       <div class="seat-blocked-card">
@@ -956,9 +1095,19 @@ function renderSeatBlocked(_status) {
         <h2>Sơ đồ lớp chưa được công bố</h2>
         <p>Sơ đồ chỗ ngồi đang ở chế độ riêng tư. Chỉ GVCN mới xem/sửa được lúc này — vui lòng quay lại sau khi sơ đồ được công bố.</p>
         <p class="seat-blocked-countdown">Tự động kiểm tra lại sau <b id="seat-blocked-countdown-num">${seatAccessCountdown}</b>s…</p>
+        ${switcher}
       </div>
     </div>
   </div>`;
+}
+function bindBlockedEvents() {
+  const sel = document.getElementById('blocked-sheet-select');
+  if (sel) {
+    sel.addEventListener('change', () => {
+      const item = sheets.find(i => i.id === sel.value);
+      if (item) applySheet(item);
+    });
+  }
 }
 
 
@@ -974,16 +1123,21 @@ function renderCellHTML(side, rowIdx, seatIdx, q) {
   ));
   const isLocked = Boolean(name && lockedStudents.has(name));
   const editableHere = canEditSeating() && editMode;
+  const isSelected = Boolean(
+    editableHere && selectedPayload?.type === 'seat' &&
+    selectedPayload.pos.side === side && selectedPayload.pos.row === rowIdx && selectedPayload.pos.seat === seatIdx
+  );
   const cls = [
     'seat-cell',
     name ? '' : 'empty',
     hit ? 'highlight' : '',
     isSelf ? 'self-seat' : '',
     isLocked ? 'locked' : '',
+    isSelected ? 'is-selected' : '',
   ].filter(Boolean).join(' ');
   const fullName = name ? seatFullName(name) : '';
   return `<div class="${cls}"
-    draggable="${editableHere && !isLocked}"
+    draggable="${editableHere && Boolean(name) && !isLocked}"
     data-side="${side}" data-row="${rowIdx}" data-seat="${seatIdx}">
     ${isSelf ? '<span class="seat-you-badge">Bạn</span>' : ''}
     ${editableHere && name ? `<button type="button" class="seat-lock-btn${isLocked ? ' is-locked' : ''}"
@@ -1310,7 +1464,7 @@ function showPrintModal() {
       #${PRINT_MODAL_ID} input:focus{border-color:var(--seat-accent,#2563eb);box-shadow:0 0 0 3px color-mix(in srgb,var(--seat-accent,#2563eb) 20%,transparent);}
       #${PRINT_MODAL_ID} .pm-actions{display:flex;justify-content:flex-end;gap:8px;}
       #${PRINT_MODAL_ID} .pm-btn{height:40px;border:1px solid var(--seat-border,#263244);border-radius:11px;padding:0 16px;background:var(--seat-card-bg,#111827);color:var(--seat-text,#f8fafc);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;}
-      #${PRINT_MODAL_ID} .pm-btn.primary{background:var(--seat-accent,#2563eb);border-color:transparent;color:#fff;}
+      #${PRINT_MODAL_ID} .pm-btn.primary{background:var(--seat-accent,#2563eb);border-color:transparent;color:var(--a3-accent-contrast,#fff);}
       #${PRINT_MODAL_ID} .pm-btn:hover{opacity:.88;}
       @media(max-width:480px){#${PRINT_MODAL_ID} .pm-grid{grid-template-columns:1fr;}}
     `;
@@ -1371,59 +1525,125 @@ function patchCells(positions) {
   });
 }
 
-/* Gắn sự kiện cho MỘT ô ghế (lock-toggle, kéo-thả, touch long-press) — dùng
- * chung cho cả lượt gắn toàn bộ (bindBoardEvents) lẫn patch từng ô (patchCells)
+function clearTapSelection() {
+  selectedPayload = null;
+  document.querySelectorAll('.seat-cell.is-selected, .seat-student-card.is-selected').forEach(el => {
+    el.classList.remove('is-selected');
+  });
+}
+
+function handleSeatTap(pos, cell) {
+  if (!canEditSeating() || !editMode) return;
+  const targetName = seatAt(seatState, pos);
+  if (!selectedPayload) {
+    if (!targetName) return;
+    if (lockedStudents.has(targetName)) {
+      showToast(`"${targetName}" đang khoá chỗ — bỏ khoá trước khi di chuyển.`, 'warn');
+      return;
+    }
+    clearTapSelection();
+    selectedPayload = { type: 'seat', pos, name: targetName };
+    cell.classList.add('is-selected');
+    return;
+  }
+  if (selectedPayload.type === 'seat' &&
+      selectedPayload.pos.side === pos.side &&
+      selectedPayload.pos.row === pos.row &&
+      selectedPayload.pos.seat === pos.seat) {
+    clearTapSelection();
+    return;
+  }
+  if (targetName && lockedStudents.has(targetName)) {
+    showToast(`"${targetName}" đang khoá chỗ — bỏ khoá trước khi đổi.`, 'warn');
+    clearTapSelection();
+    return;
+  }
+  if (selectedPayload.type === 'seat' && lockedStudents.has(selectedPayload.name)) {
+    showToast(`"${selectedPayload.name}" đang khoá chỗ — bỏ khoá trước khi đổi.`, 'warn');
+    clearTapSelection();
+    return;
+  }
+  const payload = selectedPayload;
+  clearTapSelection();
+  commitSeatState(withSeatMove(seatState, payload, pos));
+}
+
+function handleTapUnassign() {
+  if (!canEditSeating() || !editMode || !selectedPayload || selectedPayload.type !== 'seat') return;
+  if (lockedStudents.has(selectedPayload.name)) {
+    showToast(`"${selectedPayload.name}" đang khoá chỗ — bỏ khoá trước khi bỏ ra khỏi ghế.`, 'warn');
+    clearTapSelection();
+    return;
+  }
+  const pos = selectedPayload.pos;
+  clearTapSelection();
+  commitSeatState(withSeatSet(seatState, pos, ''));
+}
+
+/* Gắn sự kiện cho MỘT ô ghế (lock-toggle, kéo-thả, chạm để chọn/đặt, touch long-press) —
+ * dùng chung cho cả lượt gắn toàn bộ (bindBoardEvents) lẫn patch từng ô (patchCells)
  * để không lệch logic giữa hai đường. */
 function bindSeatCellEvents(cell, isTouchDevice) {
   const pos = { side: cell.dataset.side, row: +cell.dataset.row, seat: +cell.dataset.seat };
+  cell.style.touchAction = 'pan-x pan-y';
 
   const lockBtn = cell.querySelector('[data-lock-toggle]');
   if (lockBtn) {
     lockBtn.addEventListener('mousedown', e => e.stopPropagation());
+    lockBtn.addEventListener('pointerdown', e => e.stopPropagation());
     lockBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
       handleToggleLock(lockBtn.dataset.lockToggle);
     });
   }
+
+  let suppressNextClick = false;
+  if (isTouchDevice) {
+    let pressTimer = null;
+    let moved = false;
+    let startX = 0, startY = 0;
+
+    cell.addEventListener('touchstart', e => {
+      moved = false;
+      suppressNextClick = false;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      pressTimer = setTimeout(() => {
+        if (!moved) {
+          suppressNextClick = true;
+          cell.classList.add('show-full');
+          setTimeout(() => cell.classList.remove('show-full'), 1500);
+        }
+      }, 400);
+    }, { passive: true });
+
+    cell.addEventListener('touchmove', e => {
+      const dx = Math.abs(e.touches[0].clientX - startX);
+      const dy = Math.abs(e.touches[0].clientY - startY);
+      if (dx > 6 || dy > 6) {
+        moved = true;
+        clearTimeout(pressTimer);
+      }
+    }, { passive: true });
+
+    cell.addEventListener('touchend', () => {
+      clearTimeout(pressTimer);
+    }, { passive: true });
+  }
+
   if (!editMode) {
     // Chế độ không sửa: bỏ draggable hoàn toàn để touch scroll hoạt động
     cell.removeAttribute('draggable');
-    cell.style.touchAction = 'pan-x pan-y';
-
-    if (isTouchDevice) {
-      let pressTimer = null;
-      let moved = false;
-      let startX = 0, startY = 0;
-
-      cell.addEventListener('touchstart', e => {
-        moved = false;
-        startX = e.touches[0].clientX;
-        startY = e.touches[0].clientY;
-        pressTimer = setTimeout(() => {
-          if (!moved) {
-            cell.classList.add('show-full');
-            setTimeout(() => cell.classList.remove('show-full'), 1500);
-          }
-        }, 400);
-      }, { passive: true });
-
-      cell.addEventListener('touchmove', e => {
-        const dx = Math.abs(e.touches[0].clientX - startX);
-        const dy = Math.abs(e.touches[0].clientY - startY);
-        if (dx > 6 || dy > 6) {
-          moved = true;
-          clearTimeout(pressTimer);
-        }
-      }, { passive: true });
-
-      cell.addEventListener('touchend', () => {
-        clearTimeout(pressTimer);
-      }, { passive: true });
-    }
   } else {
-    cell.addEventListener('dragstart', () => {
-      dragPayload = { type: 'seat', pos, name: seatAt(seatState, pos) };
+    cell.addEventListener('dragstart', e => {
+      const name = seatAt(seatState, pos);
+      if (!name || lockedStudents.has(name)) { e.preventDefault(); return; }
+      dragPayload = { type: 'seat', pos, name };
+    });
+    cell.addEventListener('dragend', () => {
+      dragPayload = null;
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
     });
     cell.addEventListener('dragover', e => { e.preventDefault(); cell.classList.add('drag-over'); });
     cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
@@ -1432,75 +1652,76 @@ function bindSeatCellEvents(cell, isTouchDevice) {
       cell.classList.remove('drag-over');
       handleDrop(pos);
     });
+    cell.addEventListener('click', e => {
+      if (e.target.closest('[data-lock-toggle]')) return;
+      if (suppressNextClick) { suppressNextClick = false; return; }
+      handleSeatTap(pos, cell);
+    });
   }
 }
 
-/* Gắn lại mọi sự kiện BÊN TRONG .seat-board + danh sách học sinh sidebar —
+/* Gắn lại mọi sự kiện BÊN TRONG .seat-board —
  * tách riêng để renderBoard() (patch, không reload cả app) có thể gọi lại mà
- * không đụng tới các listener của toolbar/sheet-dropdown/modal. */
+ * không đụng tới các listener của toolbar/sidebar/sheet-dropdown/modal. */
 function bindBoardEvents() {
-  /* drag-and-drop — student cards (chỉ khi editMode)
-   * NOTE: refreshSidebarList() đã gắn listener cho các thẻ học sinh trong sidebar.
-   * Chỉ gắn thêm cho các thẻ học sinh NGOÀI sidebar (nếu có) để tránh trùng listener. */
+  /* drag-and-drop — các thẻ học sinh NGOÀI sidebar (nếu có); sidebar dùng delegation trong bindEvents() */
   if (editMode) {
     document.querySelectorAll('[data-student]:not(.seat-student-card)').forEach(card => {
       card.addEventListener('dragstart', () => {
         dragPayload = { type: 'student', name: card.dataset.student };
       });
-    });
-  }
-  /* Kéo học sinh TỪ ghế ra lại danh sách "Danh sách học sinh" → bỏ chỗ ngồi
-     (trả về chưa xếp). Gắn drop-zone lên cả khung sidebar lẫn danh sách bên
-     trong, vì .seat-student-list có thể trống (không có gì để nhận sự kiện
-     nếu chỉ gắn lên chính nó lúc danh sách rỗng). */
-  if (editMode) {
-    const unassignZones = [
-      document.querySelector('.seat-student-list'),
-      document.querySelector('.seat-students'),
-    ].filter(Boolean);
-    unassignZones.forEach(zone => {
-      zone.addEventListener('dragover', e => {
-        if (!dragPayload || dragPayload.type !== 'seat') return;
-        e.preventDefault();
-        zone.classList.add('drag-over');
-      });
-      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
-      zone.addEventListener('drop', e => {
-        e.preventDefault();
-        zone.classList.remove('drag-over');
-        handleUnassignDrop();
+      card.addEventListener('dragend', () => {
+        dragPayload = null;
+        document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
       });
     });
   }
 
-  /* ── Mobile touch: cuộn + long-press xem tên đầy đủ (xem bindSeatCellEvents) ── */
+  /* ── Mobile touch: cuộn + long-press xem tên đầy đủ + tap-select (xem bindSeatCellEvents) ── */
   const isTouchDevice = window.matchMedia('(hover:none)').matches || navigator.maxTouchPoints > 0;
   document.querySelectorAll('[data-side][data-row]').forEach(cell => bindSeatCellEvents(cell, isTouchDevice));
 
-  /* drag-and-drop — hàng BÀN GV / BẢNG / CỬA RA VÀO (đổi chỗ như xếp hình) */
+  /* drag-and-drop + chạm đổi chỗ — hàng BÀN GV / BẢNG / CỬA RA VÀO */
   if (editMode) {
-  document.querySelectorAll('[data-front-index]').forEach(el => {
-    const idx = +el.dataset.frontIndex;
-    el.addEventListener('dragstart', () => { dragFrontIndex = idx; });
-    el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
-    el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
-    el.addEventListener('drop', e => {
-      e.preventDefault();
-      el.classList.remove('drag-over');
-      handleFrontDrop(idx);
+    document.querySelectorAll('[data-front-index]').forEach(el => {
+      const idx = +el.dataset.frontIndex;
+      el.addEventListener('dragstart', () => { dragFrontIndex = idx; });
+      el.addEventListener('dragend', () => {
+        dragFrontIndex = null;
+        document.querySelectorAll('.drag-over').forEach(node => node.classList.remove('drag-over'));
+      });
+      el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', e => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        handleFrontDrop(idx);
+      });
+      el.addEventListener('click', () => {
+        if (selectedFrontIndex === null) {
+          selectedFrontIndex = idx;
+          el.classList.add('is-selected');
+        } else if (selectedFrontIndex === idx) {
+          selectedFrontIndex = null;
+          el.classList.remove('is-selected');
+        } else {
+          dragFrontIndex = selectedFrontIndex;
+          selectedFrontIndex = null;
+          handleFrontDrop(idx);
+        }
+      });
     });
-  });
 
-  /* kéo tự do cửa sổ/cửa bằng chuột (đổi vị trí + kích thước, không cần thiết lập thủ công) */
-  document.querySelectorAll('[data-room-type]').forEach(el => {
-    el.addEventListener('mousedown', e => {
-      if (e.target.closest('[data-room-resize]')) return;
-      startRoomMove(e, el);
+    /* kéo tự do cửa sổ/cửa bằng Pointer Events (hỗ trợ cả chuột lẫn cảm ứng) */
+    document.querySelectorAll('[data-room-type]').forEach(el => {
+      el.addEventListener('pointerdown', e => {
+        if (e.target.closest('[data-room-resize]')) return;
+        startRoomMove(e, el);
+      });
     });
-  });
-  document.querySelectorAll('[data-room-resize]').forEach(handle => {
-    handle.addEventListener('mousedown', e => { e.stopPropagation(); startRoomResize(e, handle); });
-  });
+    document.querySelectorAll('[data-room-resize]').forEach(handle => {
+      handle.addEventListener('pointerdown', e => { e.stopPropagation(); startRoomResize(e, handle); });
+    });
   } // end if (editMode)
 }
 
@@ -1552,6 +1773,67 @@ function bindEvents() {
       if (item) applySheet(item);
     });
   });
+
+  /* sidebar delegation: student cards (drag + tap-to-select) & unassign drop-zone */
+  const studentListEl = document.querySelector('.seat-student-list');
+  if (studentListEl && !studentListEl.dataset.delegated) {
+    studentListEl.dataset.delegated = '1';
+    studentListEl.addEventListener('dragstart', e => {
+      if (!canEditSeating() || !editMode) return;
+      const card = e.target.closest('[data-student]');
+      if (!card) return;
+      dragPayload = { type: 'student', name: card.dataset.student };
+    });
+    studentListEl.addEventListener('dragend', () => {
+      dragPayload = null;
+      document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+    });
+    studentListEl.addEventListener('click', e => {
+      if (!canEditSeating() || !editMode) return;
+      const card = e.target.closest('[data-student]');
+      if (card) {
+        e.stopPropagation();
+        const name = card.dataset.student;
+        if (selectedPayload?.type === 'student' && selectedPayload.name === name) {
+          clearTapSelection();
+        } else {
+          clearTapSelection();
+          selectedPayload = { type: 'student', name };
+          card.classList.add('is-selected');
+        }
+        return;
+      }
+      if (selectedPayload?.type === 'seat') {
+        handleTapUnassign();
+      }
+    });
+  }
+
+  [document.querySelector('.seat-student-list'), document.querySelector('.seat-students')]
+    .filter(Boolean)
+    .forEach(zone => {
+      if (zone.dataset.unassignBound) return;
+      zone.dataset.unassignBound = '1';
+      zone.addEventListener('dragover', e => {
+        if (!canEditSeating() || !editMode || !dragPayload || dragPayload.type !== 'seat') return;
+        e.preventDefault();
+        zone.classList.add('drag-over');
+      });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', e => {
+        if (!canEditSeating() || !editMode) return;
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        handleUnassignDrop();
+      });
+      if (zone.classList.contains('seat-students')) {
+        zone.addEventListener('click', e => {
+          if (!canEditSeating() || !editMode) return;
+          if (e.target.closest('[data-student]')) return;
+          if (selectedPayload?.type === 'seat') handleTapUnassign();
+        });
+      }
+    });
 
   bindBoardEvents();
 
@@ -1663,22 +1945,27 @@ async function setPublishStatus(status, previewStudents) {
   const title = sheets.find(i => i.id === currentId)?.title || 'Sơ đồ 1';
 
   if (dataSource === 'gas') {
-    // "Công bố" thao tác trên 1 dòng THẬT trong sheet SEATING CHART. Nếu sơ
-    // đồ hiện tại chưa từng được "Lưu sơ đồ" (currentId rỗng / chưa khớp
-    // dòng nào), backend saveSeatingAccess sẽ báo lỗi "Chưa tìm thấy sơ đồ
-    // thật..." và trước đây lỗi này bị nuốt mất, người dùng chỉ thấy im
-    // lặng không có gì xảy ra. Ở đây tự lưu layout hiện tại trước để đảm
-    // bảo luôn có dòng thật trước khi đổi trạng thái công bố.
     showToast('Đang cập nhật trạng thái công bố...', 'info');
-    const { chart, error: saveErr } = await gasSaveChart(currentId, title, seatState, roomConfig);
-    if (!chart) {
-      showToast(saveErr || 'Không lưu được sơ đồ lên Google Sheets — kiểm tra kết nối rồi thử lại.', 'error');
+    let res = await gasSaveChart(currentId, title, seatState, roomConfig, {
+      makeActive: true,
+      expectedVersion: currentId && currentVersion > 0 ? currentVersion : undefined,
+    });
+    if (res.conflict) {
+      const overwrite = window.confirm(
+        `${res.error || 'Sơ đồ đã được người khác cập nhật.'}\n\nBấm OK để GHI ĐÈ bản trên máy chủ trước khi công bố, hoặc Huỷ để huỷ thao tác.`
+      );
+      if (!overwrite) return;
+      res = await gasSaveChart(currentId, title, seatState, roomConfig, { makeActive: true });
+    }
+    if (!res.chart) {
+      showToast(res.error || 'Không lưu được sơ đồ lên Google Sheets — kiểm tra kết nối rồi thử lại.', 'error');
       return;
     }
-    currentId = chart.id;
-    saveSeatState(seatState);
-    localStorage.setItem(SEAT_CURRENT_KEY, chart.id);
-    sheets = await gasListCharts();
+    currentId = res.chart.id;
+    currentVersion = Number(res.chart.version || currentVersion || 1);
+    localStorage.setItem(SEAT_CURRENT_KEY, res.chart.id);
+    persistLayoutToDb(currentId, seatState, roomConfig, { title, version: currentVersion, active: true });
+    try { sheets = await gasListCharts(); } catch { /* giữ danh sách hiện tại */ }
 
     const { access, error } = await gasSaveAccess(currentId, title, status, previewStudents || '');
     if (!access) {
@@ -1703,15 +1990,27 @@ function on(id, fn) {
   const el = document.getElementById(id);
   if (el) el.addEventListener('click', fn);
 }
-function openModal(kind) { modal = kind; modalOpening = true; render(); }
+function openModal(kind) {
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
+  modal = kind;
+  modalOpening = true;
+  render();
+}
 function closeModal() {
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
   const backdrop = document.getElementById('modal-backdrop');
   if (!backdrop) { modal = null; render(); return; }
   // Gỡ is-open trước để backdrop fade mờ dần (transition opacity .3s ease đã
   // khai báo ở CSS), CHỈ THỰC SỰ gỡ khỏi DOM (modal=null + render()) sau khi
   // hiệu ứng chạy xong — không cắt ngang giữa chừng.
   backdrop.classList.remove('is-open');
-  setTimeout(() => { modal = null; render(); }, 300);
+  modalCloseTimer = setTimeout(() => {
+    modalCloseTimer = null;
+    modal = null;
+    render();
+  }, 300);
 }
 /* Mở/đóng dropdown chọn sơ đồ — chỉ toggle class, không render() lại app.
    Menu (<div class="seat-select-menu">) đã luôn có sẵn trong DOM, ẩn/hiện
@@ -1750,7 +2049,6 @@ function diffSeatPositions(oldState, newState) {
 function commitSeatState(next) {
   const changed = diffSeatPositions(seatState, next);
   seatState = next;
-  saveSeatState(next);
   markDirty();
   if (modal) { render(); return; }
   // Patch đúng những ô vừa đổi — không rebuild lại toàn bộ sơ đồ/toolbar,
@@ -1760,43 +2058,70 @@ function commitSeatState(next) {
   refreshSidebarList();
 }
 
-async function applySheet(item) {
+async function applySheet(item, opts = {}) {
   if (!item) return;
   closeSelect();
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
+  if (modal) modal = null;
+  clearTapSelection();
+  selectedFrontIndex = null;
+
+  if (!opts.skipFlush && isDirty && canEditSeating() && currentId && item.id !== currentId) {
+    await handleSaveSheet(true);
+  }
+  clearTimeout(autosaveTimer);
+  autosaveTimer = null;
+  isDirty = false;
+  pendingSaveRequested = false;
+  pendingSaveLoud = false;
+
   let layoutSeats = item.layout?.seats || null;
   let layoutRoom  = item.layout?.room || null;
+  let fetchedVersion = Number(item.version || 0);
 
-  if (dataSource === 'gas' && !layoutSeats) {
+  if (dataSource === 'gas') {
     showToast('Đang mở sơ đồ...', 'info');
-    const res = await gasGetChart(item.id);
-    if (res.restricted) {
-      // Sơ đồ này đang riêng tư và mình không đủ quyền — không có gì để
-      // hiển thị, cứ để publishConfig phản ánh đúng trạng thái rồi render()
-      // sẽ tự chuyển sang màn hình chặn.
-      currentId = item.id;
-      publishConfig = { status: res.status || 'private' };
-      render();
-      showToast('Sơ đồ này đang ở chế độ riêng tư.', 'warn');
-      return;
+    try {
+      const res = await gasGetChart(item.id);
+      if (res.restricted) {
+        seatState = cloneState(SEAT_DEFAULT);
+        currentId = item.id;
+        currentVersion = 0;
+        lockedStudents = loadLockedStudents(currentId);
+        localStorage.setItem(SEAT_CURRENT_KEY, item.id);
+        publishConfig = { status: res.status || 'private', allowed: false };
+        render();
+        showToast('Sơ đồ này đang ở chế độ riêng tư.', 'warn');
+        return;
+      }
+      if (res.chart?.layout?.seats) {
+        layoutSeats = res.chart.layout.seats;
+        layoutRoom  = res.chart.layout.room || layoutRoom;
+        fetchedVersion = Number(res.chart.version || fetchedVersion || 0);
+      }
+    } catch {
+      if (layoutSeats) {
+        showToast('Không tải được bản mới nhất từ máy chủ — đang hiển thị bản lưu cục bộ.', 'warn');
+      }
     }
-    layoutSeats = res.chart?.layout?.seats || null;
-    layoutRoom  = res.chart?.layout?.room || layoutRoom;
   }
   if (!layoutSeats) { showToast('Không đọc được sơ đồ này.', 'error'); return; }
 
   seatState = { left: normalizeRows(layoutSeats.left), right: normalizeRows(layoutSeats.right) };
-  saveSeatState(seatState); // vẫn giữ 1 bản cục bộ để mở nhanh / phòng khi mất mạng
   roomConfig = normalizeRoom(layoutRoom);
-  if (dataSource === 'gas') {
-    // Vừa fetch (hoặc đã có sẵn) layout thật cho sơ đồ này — ghi vào DB
-    // nhiều-sơ-đồ để lần preload/reload sau còn giữ được.
-    persistLayoutToDb(item.id, seatState, roomConfig, { title: item.title });
-  }
   currentId = item.id;
+  currentVersion = fetchedVersion;
+  lockedStudents = loadLockedStudents(currentId);
   localStorage.setItem(SEAT_CURRENT_KEY, item.id);
 
   if (dataSource === 'gas') {
-    publishConfig = await gasGetAccess(currentId, item.title);
+    persistLayoutToDb(item.id, seatState, roomConfig, { title: item.title, version: currentVersion });
+    try {
+      publishConfig = await gasGetAccess(currentId, item.title);
+    } catch {
+      publishConfig = { status: 'private' };
+    }
   } else {
     publishConfig = readPublish(currentId);
   }
@@ -1806,19 +2131,37 @@ async function applySheet(item) {
 
 async function handleSaveRoomConfig() {
   const title = sheets.find(i => i.id === currentId)?.title || 'Sơ đồ hiện tại';
+  clearTimeout(autosaveTimer);
+  autosaveTimer = null;
   if (dataSource === 'gas') {
     showToast('Đang lưu cấu hình phòng...', 'info');
-    const { chart, error: saveErr } = await gasSaveChart(currentId, title, seatState, roomConfig);
-    if (!chart) { showToast(saveErr || 'Lưu thất bại — kiểm tra kết nối rồi thử lại.', 'error'); return; }
-    currentId = chart.id;
-    persistLayoutToDb(currentId, seatState, roomConfig, { title });
-    sheets = await gasListCharts();
+    let res = await gasSaveChart(currentId, title, seatState, roomConfig, {
+      makeActive: true,
+      expectedVersion: currentId && currentVersion > 0 ? currentVersion : undefined,
+    });
+    if (res.conflict) {
+      const overwrite = window.confirm(
+        `${res.error || 'Sơ đồ đã được người khác cập nhật.'}\n\nBấm OK để GHI ĐÈ bản trên máy chủ, hoặc Huỷ để TẢI LẠI bản mới nhất.`
+      );
+      if (!overwrite) {
+        isDirty = false;
+        await applySheet({ id: currentId, title }, { skipFlush: true });
+        return;
+      }
+      res = await gasSaveChart(currentId, title, seatState, roomConfig, { makeActive: true });
+    }
+    if (!res.chart) { showToast(res.error || 'Lưu thất bại — kiểm tra kết nối rồi thử lại.', 'error'); return; }
+    currentId = res.chart.id;
+    currentVersion = Number(res.chart.version || currentVersion || 1);
+    isDirty = false;
+    persistLayoutToDb(currentId, seatState, roomConfig, { title, version: currentVersion, active: true });
+    try { sheets = await gasListCharts(); } catch { /* giữ danh sách hiện tại */ }
     render();
     showToast('Đã lưu cấu hình phòng.', 'success');
     return;
   }
   const { items, item } = saveSheet(sheets, currentId, title, seatState, roomConfig);
-  sheets = items; currentId = item.id;
+  sheets = items; currentId = item.id; isDirty = false;
   render();
   showToast('Đã lưu cấu hình phòng (cục bộ — chưa kết nối Google Sheets).', 'success');
 }
@@ -1828,35 +2171,100 @@ async function handleSaveRoomConfig() {
  * silent=false (mặc định, khi bấm nút "Lưu" thủ công) hiện đầy đủ thông báo. */
 async function handleSaveSheet(silent) {
   if (!canEditSeating()) { if (!silent) showToast('Bạn không có quyền sửa sơ đồ.', 'error'); return; }
+  if (isSavingNow) {
+    pendingSaveRequested = true;
+    if (!silent) pendingSaveLoud = true;
+    return;
+  }
   clearTimeout(autosaveTimer);
+  autosaveTimer = null;
+  const saveGen = dirtyGeneration;
   const title = sheets.find(i => i.id === currentId)?.title || 'Sơ đồ hiện tại';
   isSavingNow = true;
   updateSaveStatus();
 
   if (dataSource === 'gas') {
     if (!silent) showToast('Đang lưu lên Google Sheets...', 'info');
-    const { chart, error: saveErr } = await gasSaveChart(currentId, title, seatState, roomConfig);
-    if (!chart) {
-      isSavingNow = false; isDirty = true; updateSaveStatus();
-      showToast(saveErr || (silent ? 'Tự động lưu thất bại — kiểm tra kết nối.' : 'Lưu thất bại — kiểm tra kết nối rồi thử lại.'), 'error');
+    let res = await gasSaveChart(currentId, title, seatState, roomConfig, {
+      makeActive: true,
+      expectedVersion: currentId && currentVersion > 0 ? currentVersion : undefined,
+    });
+    if (res.conflict) {
+      isSavingNow = false;
+      isDirty = true;
+      updateSaveStatus();
+      if (!conflictPromptOpen) {
+        conflictPromptOpen = true;
+        const overwrite = window.confirm(
+          `${res.error || 'Sơ đồ đã được người khác cập nhật.'}\n\nBấm OK để GHI ĐÈ bản trên máy chủ bằng sơ đồ của bạn, hoặc Huỷ để TẢI LẠI bản mới nhất từ máy chủ.`
+        );
+        conflictPromptOpen = false;
+        if (overwrite) {
+          isSavingNow = true;
+          updateSaveStatus();
+          res = await gasSaveChart(currentId, title, seatState, roomConfig, { makeActive: true });
+          if (!res.chart) {
+            isSavingNow = false; isDirty = true; updateSaveStatus();
+            showToast(res.error || 'Ghi đè thất bại — kiểm tra kết nối rồi thử lại.', 'error');
+            return;
+          }
+          currentId = res.chart.id;
+          currentVersion = Number(res.chart.version || currentVersion || 1);
+          localStorage.setItem(SEAT_CURRENT_KEY, res.chart.id);
+          persistLayoutToDb(currentId, seatState, roomConfig, { title, version: currentVersion, active: true });
+          try { sheets = await gasListCharts(); } catch { /* giữ danh sách hiện tại */ }
+          isSavingNow = false;
+          isDirty = dirtyGeneration !== saveGen;
+          if (silent) updateSaveStatus(); else render();
+          showToast('Đã ghi đè sơ đồ lên Google Sheets.', 'success');
+        } else {
+          isDirty = false;
+          pendingSaveRequested = false;
+          await applySheet({ id: currentId, title }, { skipFlush: true });
+        }
+      }
       return;
     }
-    currentId = chart.id;
-    saveSeatState(seatState);
-    localStorage.setItem(SEAT_CURRENT_KEY, chart.id);
-    persistLayoutToDb(currentId, seatState, roomConfig, { title });
-    sheets = await gasListCharts();
-    isDirty = false; isSavingNow = false;
-    if (silent) updateSaveStatus(); else render();
+    if (!res.chart) {
+      isSavingNow = false;
+      isDirty = true;
+      pendingSaveRequested = false;
+      pendingSaveLoud = false;
+      updateSaveStatus();
+      showToast(res.error || (silent ? 'Tự động lưu thất bại — kiểm tra kết nối.' : 'Lưu thất bại — kiểm tra kết nối rồi thử lại.'), 'error');
+      return;
+    }
+    currentId = res.chart.id;
+    currentVersion = Number(res.chart.version || currentVersion || 1);
+    localStorage.setItem(SEAT_CURRENT_KEY, res.chart.id);
+    persistLayoutToDb(currentId, seatState, roomConfig, { title, version: currentVersion, active: true });
+    try { sheets = await gasListCharts(); } catch { /* giữ danh sách hiện tại */ }
+    isSavingNow = false;
+    const stillDirty = dirtyGeneration !== saveGen;
+    isDirty = stillDirty;
+    if (silent && !stillDirty) updateSaveStatus(); else if (!silent) render(); else updateSaveStatus();
     if (!silent) showToast('Đã lưu sơ đồ lên Google Sheets.', 'success');
+    if (pendingSaveRequested || stillDirty) {
+      const nextLoud = pendingSaveLoud;
+      pendingSaveRequested = false;
+      pendingSaveLoud = false;
+      void handleSaveSheet(!nextLoud);
+    }
     return;
   }
 
   const { items, item } = saveSheet(sheets, currentId, title, seatState, roomConfig);
   sheets = items; currentId = item.id;
-  isDirty = false; isSavingNow = false;
+  isSavingNow = false;
+  isDirty = dirtyGeneration !== saveGen;
   if (silent) updateSaveStatus(); else render();
   if (!silent) showToast('Đã lưu sơ đồ (cục bộ — chưa kết nối Google Sheets).', 'success');
+  if (pendingSaveRequested || isDirty) {
+    const nextLoud = pendingSaveLoud;
+    pendingSaveRequested = false;
+    pendingSaveLoud = false;
+    void handleSaveSheet(!nextLoud);
+  }
 }
 
 async function doCreateSheet() {
@@ -1864,15 +2272,22 @@ async function doCreateSheet() {
   const inp = document.getElementById('modal-title-input');
   const title = (inp?.value || '').trim();
   if (!title) { inp?.focus(); return; }
+  clearTimeout(modalCloseTimer);
+  modalCloseTimer = null;
   modal = null;
+  clearTimeout(autosaveTimer);
+  autosaveTimer = null;
+  isDirty = false;
+  pendingSaveRequested = false;
+  pendingSaveLoud = false;
 
   if (dataSource === 'gas') {
     showToast('Đang tạo sơ đồ mới...', 'info');
-    const { chart, error: saveErr } = await gasSaveChart('', title, seatState, roomConfig);
-    if (!chart) { showToast(saveErr || 'Tạo sơ đồ thất bại — kiểm tra kết nối rồi thử lại.', 'error'); return; }
-    persistLayoutToDb(chart.id, seatState, roomConfig, { title });
-    sheets = await gasListCharts();
-    await applySheet(chart);
+    const { chart, error: saveErr } = await gasSaveChart('', title, seatState, roomConfig, { makeActive: true });
+    if (!chart) { showToast(saveErr || 'Tạo sơ đồ thất bại — kiểm tra kết nối rồi thử lại.', 'error'); render(); return; }
+    persistLayoutToDb(chart.id, seatState, roomConfig, { title, version: chart.version || 1, active: true });
+    try { sheets = await gasListCharts(); } catch { /* giữ danh sách hiện tại */ }
+    await applySheet(chart, { skipFlush: true });
     showToast('Đã tạo sơ đồ mới.', 'success');
     return;
   }
@@ -1880,7 +2295,7 @@ async function doCreateSheet() {
   const { items, item } = saveSheet(sheets, null, title, seatState, roomConfig);
   writePublish(item.id, { status: 'private' });
   sheets = items;
-  await applySheet(item);
+  await applySheet(item, { skipFlush: true });
   showToast('Đã tạo sơ đồ mới.', 'success');
 }
 
@@ -1891,9 +2306,13 @@ async function doCreateSheet() {
 async function ensureSheetLayout(item) {
   let seats = item.layout?.seats, room = item.layout?.room;
   if (!seats && dataSource === 'gas') {
-    const res = await gasGetChart(item.id);
-    seats = res.chart?.layout?.seats || null;
-    room  = res.chart?.layout?.room  || null;
+    try {
+      const res = await gasGetChart(item.id);
+      seats = res.chart?.layout?.seats || null;
+      room  = res.chart?.layout?.room  || null;
+    } catch {
+      return null;
+    }
   }
   if (!seats) return null;
   return { seats: { left: normalizeRows(seats.left), right: normalizeRows(seats.right) }, room: normalizeRoom(room) };
@@ -1910,9 +2329,13 @@ async function doRenameSheet(id, rawTitle) {
     const layout = await ensureSheetLayout(item);
     if (!layout) { showToast('Không đọc được sơ đồ để đổi tên.', 'error'); render(); return; }
     showToast('Đang đổi tên...', 'info');
-    const { chart, error } = await gasSaveChart(id, title, layout.seats, layout.room);
+    const { chart, error } = await gasSaveChart(id, title, layout.seats, layout.room, {
+      makeActive: id === currentId,
+    });
     if (!chart) { showToast(error || 'Đổi tên thất bại.', 'error'); render(); return; }
-    sheets = await gasListCharts();
+    if (id === currentId) currentVersion = Number(chart.version || currentVersion);
+    persistLayoutToDb(id, layout.seats, layout.room, { title, version: chart.version });
+    try { sheets = await gasListCharts(); } catch { item.title = title; }
     render();
     showToast('Đã đổi tên sơ đồ.', 'success');
     return;
@@ -1935,10 +2358,10 @@ async function doDuplicateSheet(id) {
 
   if (dataSource === 'gas') {
     showToast('Đang sao chép sơ đồ...', 'info');
-    const { chart, error } = await gasSaveChart('', newTitle, layout.seats, layout.room);
+    const { chart, error } = await gasSaveChart('', newTitle, layout.seats, layout.room, { makeActive: false });
     if (!chart) { showToast(error || 'Sao chép thất bại.', 'error'); return; }
-    persistLayoutToDb(chart.id, layout.seats, layout.room, { title: newTitle });
-    sheets = await gasListCharts();
+    persistLayoutToDb(chart.id, layout.seats, layout.room, { title: newTitle, version: chart.version || 1, active: false });
+    try { sheets = await gasListCharts(); } catch { /* giữ danh sách hiện tại */ }
     render();
     showToast('Đã sao chép sơ đồ.', 'success');
     return;
@@ -1948,7 +2371,11 @@ async function doDuplicateSheet(id) {
   // sang sơ đồ vừa sao chép, chỉ thêm vào danh sách rồi giữ nguyên sheet
   // đang mở.
   const { items } = saveSheet(sheets, null, newTitle, layout.seats, layout.room);
-  items.forEach(i => { i.active = i.id === currentId; });
+  items.forEach(i => {
+    const act = i.id === currentId;
+    i.isActive = act;
+    i.active = act;
+  });
   writeDb(items);
   localStorage.setItem(SEAT_CURRENT_KEY, currentId);
   sheets = items;
@@ -1963,36 +2390,55 @@ async function doDeleteSheet(id) {
   if (!item) return;
   if (!window.confirm(`Xoá sơ đồ "${item.title || 'Sơ đồ'}"? Không thể hoàn tác.`)) return;
 
+  if (id === currentId) {
+    clearTimeout(autosaveTimer);
+    autosaveTimer = null;
+    isDirty = false;
+    pendingSaveRequested = false;
+    pendingSaveLoud = false;
+  }
+
   if (dataSource === 'gas') {
     showToast('Đang xoá sơ đồ...', 'info');
-    // Cần backend (api.gs) hỗ trợ action "deleteSeatingChart" — nếu backend
-    // chưa có action này, thao tác sẽ báo lỗi thay vì âm thầm không làm gì.
-    const json = await postToGas('deleteSeatingChart', { id, role: userRole || '', actor: { name: userName, role: userRole } });
+    let json = null;
+    let errMsg = '';
+    try {
+      json = await postToGas('deleteSeatingChart', { id, role: userRole || '', actor: { name: userName, role: userRole } });
+    } catch (err) {
+      errMsg = err?.message || '';
+    }
     const data = gasData(json);
     const ok = json && json.ok !== false && !data.error;
     if (!ok) {
-      showToast((data && data.error) || 'Xoá thất bại — có thể backend chưa hỗ trợ xoá sơ đồ.', 'error');
+      showToast(errMsg || (data && data.error) || 'Xoá thất bại — có thể backend chưa hỗ trợ xoá sơ đồ.', 'error');
       return;
     }
-    sheets = await gasListCharts();
+    deleteLockedStudents(id);
+    try { sheets = await gasListCharts(); } catch { sheets = sheets.filter(i => i.id !== id); }
     if (id === currentId) {
-      const next = sheets.find(i => i.active) || sheets[0];
-      if (next) await applySheet(next);
+      const next = sheets.find(i => i.isActive ?? i.active) || sheets[0];
+      if (next) await applySheet(next, { skipFlush: true });
     }
     render();
     showToast('Đã xoá sơ đồ.', 'success');
     return;
   }
 
+  deleteLockedStudents(id);
   const items = sheets.filter(i => i.id !== id);
   if (id === currentId) {
-    const next = items.find(i => i.active) || items[0];
+    const next = items.find(i => i.isActive ?? i.active) || items[0];
     if (next) {
-      next.active = true;
+      items.forEach(i => {
+        const act = i.id === next.id;
+        i.isActive = act;
+        i.active = act;
+      });
       currentId = next.id;
+      currentVersion = Number(next.version || 0);
+      lockedStudents = loadLockedStudents(currentId);
       localStorage.setItem(SEAT_CURRENT_KEY, next.id);
       seatState = { left: normalizeRows(next.layout?.seats?.left), right: normalizeRows(next.layout?.seats?.right) };
-      saveSeatState(seatState);
       roomConfig = normalizeRoom(next.layout?.room);
       publishConfig = readPublish(currentId);
     }
@@ -2003,9 +2449,10 @@ async function doDeleteSheet(id) {
   showToast('Đã xoá sơ đồ.', 'success');
 }
 
-/* ---------- Kéo tự do cửa sổ/cửa bằng chuột ---------- */
+/* ---------- Kéo tự do cửa sổ/cửa bằng Pointer Events (chuột + cảm ứng) ---------- */
 function startRoomMove(e, el) {
   if (!canEditSeating() || !editMode) return;
+  if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
   e.preventDefault();
   const board = document.querySelector('.seat-board');
   if (!board) return;
@@ -2013,15 +2460,19 @@ function startRoomMove(e, el) {
   const side = el.dataset.roomSide || roomConfig.door.side;
   const index = el.dataset.roomIndex != null ? +el.dataset.roomIndex : null;
   const startTop = type === 'window' ? roomConfig.windows[side][index].top : roomConfig.door.top;
-  roomDrag = { type, origSide: side, index, el, board, lastSide: side, lastTopPct: startTop };
+  roomDrag = { type, origSide: side, index, el, board, lastSide: side, lastTopPct: startTop, pointerId: e.pointerId ?? null };
+  try { if (e.pointerId != null) el.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
   document.body.classList.add('seat-room-dragging');
   el.classList.add('is-dragging-room');
-  document.addEventListener('mousemove', onRoomMoveMove);
-  document.addEventListener('mouseup', onRoomMoveEnd);
+  document.addEventListener('pointermove', onRoomMoveMove);
+  document.addEventListener('pointerup', onRoomMoveEnd);
+  document.addEventListener('pointercancel', onRoomMoveCancel);
 }
 function onRoomMoveMove(e) {
   if (!roomDrag) return;
+  if (roomDrag.pointerId != null && e.pointerId != null && e.pointerId !== roomDrag.pointerId) return;
   const boardRect = roomDrag.board.getBoundingClientRect();
+  if (!boardRect.height) return;
   const relY = Math.min(Math.max(e.clientY - boardRect.top, 0), boardRect.height);
   const topPct = Math.min(96, Math.max(2, (relY / boardRect.height) * 100));
   const midX = boardRect.left + boardRect.width / 2;
@@ -2034,14 +2485,32 @@ function onRoomMoveMove(e) {
   roomDrag.el.style.top = `${topPct}%`;
   roomDrag.lastTopPct = topPct;
 }
-function onRoomMoveEnd() {
-  if (!roomDrag) return;
-  document.removeEventListener('mousemove', onRoomMoveMove);
-  document.removeEventListener('mouseup', onRoomMoveEnd);
+function cleanupRoomMoveListeners() {
+  document.removeEventListener('pointermove', onRoomMoveMove);
+  document.removeEventListener('pointerup', onRoomMoveEnd);
+  document.removeEventListener('pointercancel', onRoomMoveCancel);
   document.body.classList.remove('seat-room-dragging');
+}
+function onRoomMoveCancel(e) {
+  if (!roomDrag) return;
+  if (roomDrag.pointerId != null && e.pointerId != null && e.pointerId !== roomDrag.pointerId) return;
+  cleanupRoomMoveListeners();
+  roomDrag = null;
+  renderBoard();
+}
+function onRoomMoveEnd(e) {
+  if (!roomDrag) return;
+  if (roomDrag.pointerId != null && e.pointerId != null && e.pointerId !== roomDrag.pointerId) return;
+  cleanupRoomMoveListeners();
   const { type, origSide, index, lastSide, lastTopPct } = roomDrag;
   const next = cloneRoom(roomConfig);
   if (type === 'window') {
+    if (origSide !== lastSide && next.windows[lastSide].length >= 4) {
+      roomDrag = null;
+      renderBoard();
+      showToast('Mỗi bên tối đa 4 cửa sổ.', 'warn');
+      return;
+    }
     const item = next.windows[origSide][index];
     next.windows[origSide].splice(index, 1);
     next.windows[lastSide].push({ top: lastTopPct, height: item.height });
@@ -2058,6 +2527,7 @@ function onRoomMoveEnd() {
 
 function startRoomResize(e, handle) {
   if (!canEditSeating() || !editMode) return;
+  if (e.button != null && e.button !== 0 && e.pointerType === 'mouse') return;
   e.preventDefault();
   const el = handle.closest('[data-room-type]');
   const board = document.querySelector('.seat-board');
@@ -2068,25 +2538,41 @@ function startRoomResize(e, handle) {
     type: el.dataset.roomType,
     side: el.dataset.roomSide || roomConfig.door.side,
     index: el.dataset.roomIndex != null ? +el.dataset.roomIndex : null,
-    el, startY: e.clientY, startHeight: el.offsetHeight / scale, scale,
+    el, startY: e.clientY, startHeight: el.offsetHeight, scale,
     lastHeight: null,
+    pointerId: e.pointerId ?? null,
   };
+  try { if (e.pointerId != null) handle.setPointerCapture?.(e.pointerId); } catch { /* ignore */ }
   document.body.classList.add('seat-room-dragging');
-  document.addEventListener('mousemove', onRoomResizeMove);
-  document.addEventListener('mouseup', onRoomResizeEnd);
+  document.addEventListener('pointermove', onRoomResizeMove);
+  document.addEventListener('pointerup', onRoomResizeEnd);
+  document.addEventListener('pointercancel', onRoomResizeCancel);
 }
 function onRoomResizeMove(e) {
   if (!roomResize) return;
-  const deltaPx = (e.clientY - roomResize.startY) / roomResize.scale;
+  if (roomResize.pointerId != null && e.pointerId != null && e.pointerId !== roomResize.pointerId) return;
+  const deltaPx = (e.clientY - roomResize.startY) / (roomResize.scale || 1);
   const newHeight = Math.min(260, Math.max(30, Math.round(roomResize.startHeight + deltaPx)));
   roomResize.el.style.height = `${newHeight}px`;
   roomResize.lastHeight = newHeight;
 }
-function onRoomResizeEnd() {
-  if (!roomResize) return;
-  document.removeEventListener('mousemove', onRoomResizeMove);
-  document.removeEventListener('mouseup', onRoomResizeEnd);
+function cleanupRoomResizeListeners() {
+  document.removeEventListener('pointermove', onRoomResizeMove);
+  document.removeEventListener('pointerup', onRoomResizeEnd);
+  document.removeEventListener('pointercancel', onRoomResizeCancel);
   document.body.classList.remove('seat-room-dragging');
+}
+function onRoomResizeCancel(e) {
+  if (!roomResize) return;
+  if (roomResize.pointerId != null && e.pointerId != null && e.pointerId !== roomResize.pointerId) return;
+  cleanupRoomResizeListeners();
+  roomResize = null;
+  renderBoard();
+}
+function onRoomResizeEnd(e) {
+  if (!roomResize) return;
+  if (roomResize.pointerId != null && e.pointerId != null && e.pointerId !== roomResize.pointerId) return;
+  cleanupRoomResizeListeners();
   const { type, side, index, lastHeight } = roomResize;
   if (lastHeight) {
     const next = cloneRoom(roomConfig);
@@ -2122,8 +2608,9 @@ function handleReset() {
   if (!canEditSeating()) return;
   if (!editMode) { showToast('Bấm "Bật sửa" trước khi khôi phục sơ đồ.', 'warn'); return; }
   if (!window.confirm('Xoá toàn bộ chỗ ngồi, trả về lưới trống?')) return;
+  clearTapSelection();
   lockedStudents.clear();
-  saveLockedStudents(lockedStudents);
+  saveLockedStudents(currentId, lockedStudents);
   commitSeatState(cloneState(SEAT_DEFAULT));
 }
 
@@ -2240,7 +2727,7 @@ function handleToggleLock(name) {
   if (!canEditSeating() || !editMode || !name) return;
   if (lockedStudents.has(name)) lockedStudents.delete(name);
   else lockedStudents.add(name);
-  saveLockedStudents(lockedStudents);
+  saveLockedStudents(currentId, lockedStudents);
   const pos = findSeat(seatState, name);
   if (pos) patchCells([pos]); else renderBoard();
 }
@@ -2328,14 +2815,24 @@ let _lastWatchAccStatus  = '';
 async function gasWatchChart(id) {
   const json = await fetchFromGas({ action: 'watchSeatingChart', id: id || '' });
   const data = gasData(json);
+  if (json?.restricted || data.restricted) {
+    return {
+      id:           data.id || id || null,
+      version:      0,
+      updatedAt:    '',
+      accessStatus: 'private',
+      restricted:   true,
+    };
+  }
   if (!data.id) return null;
   return {
     id:           data.id,
-    version:      Number(data.version  || 0),
+    version:      Number(data.version || 0),
     updatedAt:    data.updatedAt || '',
     // Worker trả accessStatus theo giá trị API ('public'/'restricted'/'private');
     // dịch sang UI-label ngay tại đây để các so sánh bên dưới nhất quán.
     accessStatus: seatStatusFromApi(data.accessStatus || 'private'),
+    restricted:   false,
   };
 }
 
@@ -2345,11 +2842,40 @@ async function checkAccessNow() {
   const wasBlocked = !canViewSeating(
     publishConfig.status || 'private',
     publishConfig.previewStudents || publishConfig.preview_students || '',
+    publishConfig,
   );
 
   // ── Bước 1: poll nhẹ — chỉ metadata ──────────────────────────────────────
-  const watch = await gasWatchChart(currentId);
+  let watch;
+  try {
+    watch = await gasWatchChart(currentId);
+  } catch {
+    updateSeatCountdownText();
+    return;
+  }
   if (!watch) { updateSeatCountdownText(); return; } // lỗi mạng tạm thời
+
+  if (watch.restricted) {
+    _lastWatchVersion   = 0;
+    _lastWatchAccStatus = 'private';
+    seatState = cloneState(SEAT_DEFAULT);
+    currentVersion = 0;
+    publishConfig = { status: 'private', allowed: false };
+    if (!wasBlocked) {
+      showToast('Sơ đồ đã được chuyển về chế độ riêng tư.', 'warn');
+      render();
+    } else {
+      updateSeatCountdownText();
+    }
+    return;
+  }
+
+  if (!currentId && watch.id) {
+    currentId = watch.id;
+    lockedStudents = loadLockedStudents(currentId);
+    localStorage.setItem(SEAT_CURRENT_KEY, currentId);
+    try { sheets = await gasListCharts(); } catch { /* ignore */ }
+  }
 
   const versionUnchanged   = watch.version    === _lastWatchVersion;
   const accStatusUnchanged = watch.accessStatus === _lastWatchAccStatus;
@@ -2364,42 +2890,53 @@ async function checkAccessNow() {
   _lastWatchVersion   = watch.version;
   _lastWatchAccStatus = watch.accessStatus;
 
-  const title    = sheets.find(i => i.id === currentId)?.title || '';
-  const combined = await gasGetChartWithAccess(currentId, title);
-
-  let access;
-  if (combined !== null) {
-    // Backend hỗ trợ action gộp — 1 roundtrip
-    if (combined.chart?.layout?.seats && !combined.restricted) {
-      seatState = {
-        left:  normalizeRows(combined.chart.layout.seats.left),
-        right: normalizeRows(combined.chart.layout.seats.right),
-      };
-      saveSeatState(seatState);
-      if (dataSource === 'gas') {
-        roomConfig = normalizeRoom(combined.chart.layout.room || roomConfig);
-        persistLayoutToDb(currentId, seatState, roomConfig, { title });
+  const title = sheets.find(i => i.id === currentId)?.title || '';
+  let combined = null;
+  let access = null;
+  try {
+    combined = await gasGetChartWithAccess(currentId, title);
+    if (combined !== null) {
+      // Backend hỗ trợ action gộp — 1 roundtrip
+      if (combined.restricted) {
+        seatState = cloneState(SEAT_DEFAULT);
+        currentVersion = 0;
+      } else if (combined.chart?.layout?.seats) {
+        seatState = {
+          left:  normalizeRows(combined.chart.layout.seats.left),
+          right: normalizeRows(combined.chart.layout.seats.right),
+        };
+        currentVersion = Number(combined.chart.version || watch.version || currentVersion);
+        if (dataSource === 'gas') {
+          roomConfig = normalizeRoom(combined.chart.layout.room || roomConfig);
+          persistLayoutToDb(currentId, seatState, roomConfig, { title, version: currentVersion });
+        }
       }
-    }
-    access = combined.access;
-  } else {
-    // Fallback: 2 request song song (backend cũ không có action gộp)
-    const [res, acc] = await Promise.all([
-      gasGetChart(currentId),
-      gasGetAccess(currentId, title),
-    ]);
-    if (res.chart?.layout?.seats && !res.restricted) {
-      seatState = {
-        left:  normalizeRows(res.chart.layout.seats.left),
-        right: normalizeRows(res.chart.layout.seats.right),
-      };
-      saveSeatState(seatState);
-      if (dataSource === 'gas') {
-        roomConfig = normalizeRoom(res.chart.layout.room || roomConfig);
-        persistLayoutToDb(currentId, seatState, roomConfig, { title });
+      access = combined.access;
+    } else {
+      // Fallback: 2 request song song (backend cũ không có action gộp)
+      const [res, acc] = await Promise.all([
+        gasGetChart(currentId),
+        gasGetAccess(currentId, title),
+      ]);
+      if (res.restricted) {
+        seatState = cloneState(SEAT_DEFAULT);
+        currentVersion = 0;
+      } else if (res.chart?.layout?.seats) {
+        seatState = {
+          left:  normalizeRows(res.chart.layout.seats.left),
+          right: normalizeRows(res.chart.layout.seats.right),
+        };
+        currentVersion = Number(res.chart.version || watch.version || currentVersion);
+        if (dataSource === 'gas') {
+          roomConfig = normalizeRoom(res.chart.layout.room || roomConfig);
+          persistLayoutToDb(currentId, seatState, roomConfig, { title, version: currentVersion });
+        }
       }
+      access = acc;
     }
-    access = acc;
+  } catch {
+    updateSeatCountdownText();
+    return;
   }
 
   if (!access) { updateSeatCountdownText(); return; }
@@ -2408,6 +2945,7 @@ async function checkAccessNow() {
   const isBlockedNow = !canViewSeating(
     publishConfig.status || 'private',
     publishConfig.previewStudents || publishConfig.preview_students || '',
+    publishConfig,
   );
   const newStatus = publishConfig.status || 'private';
 
@@ -2425,9 +2963,9 @@ async function checkAccessNow() {
   } else if (isBlockedNow) {
     updateSeatCountdownText();
   } else {
-    // Sơ đồ cập nhật nội dung nhưng trạng thái công bố không đổi — re-render
-    // để hiện layout mới mà không cần người dùng tải lại trang.
-    render();
+    // Sơ đồ cập nhật nội dung nhưng trạng thái công bố không đổi — chỉ patch board
+    // để không làm mất focus ô #seat-search hay đóng dropdown đang mở.
+    renderBoard();
   }
 }
 
@@ -2447,8 +2985,10 @@ async function boot() {
 
     if (charts.length) {
       sheets = charts;
-      const active = charts.find(c => c.active) || charts[0];
+      const active = charts.find(c => c.isActive ?? c.active) || charts[0];
       currentId = active.id;
+      lockedStudents = loadLockedStudents(currentId);
+      localStorage.setItem(SEAT_CURRENT_KEY, currentId);
 
       // ── Bước 3: Gộp getChart + getAccess → 1 request song song ─────────────
       // Thử action mới (getSeatingChartWithAccess) trước; nếu backend chưa hỗ
@@ -2467,31 +3007,38 @@ async function boot() {
         ]);
       }
 
-      // res.restricted === true nghĩa là sơ đồ đang riêng tư và mình không
-      // đủ quyền — không có seats thật để nạp, cứ để publishConfig (đọc
-      // bên dưới, luôn cho phép xem status) quyết định render() có chặn hay
-      // không, không hiện tạm dữ liệu mặc định cục bộ đánh lừa người xem.
-      if (res.chart?.layout?.seats) {
+      if (res.restricted) {
+        seatState = cloneState(SEAT_DEFAULT);
+        currentVersion = 0;
+        roomConfig = normalizeRoom(null);
+      } else if (res.chart?.layout?.seats) {
         seatState = { left: normalizeRows(res.chart.layout.seats.left), right: normalizeRows(res.chart.layout.seats.right) };
-        saveSeatState(seatState);
-      }
-      roomConfig = normalizeRoom(res.chart?.layout?.room);
-      if (res.chart?.layout?.seats) {
+        currentVersion = Number(res.chart.version ?? active.version ?? 0);
+        roomConfig = normalizeRoom(res.chart.layout?.room);
         // Ghi lại vào DB nhiều-sơ-đồ để lần preload/reload sau còn giữ được
         // (xem comment ở persistLayoutToDb).
-        persistLayoutToDb(currentId, seatState, roomConfig, { title: active.title, active: true });
+        persistLayoutToDb(currentId, seatState, roomConfig, { title: active.title, version: currentVersion, active: true });
+      } else {
+        currentVersion = Number(active.version ?? 0);
+        roomConfig = normalizeRoom(res.chart?.layout?.room);
       }
-      publishConfig = access;
+      publishConfig = access || { status: 'private' };
       // Ghi baseline cho watchSeatingChart: poll đầu tiên sau boot() sẽ bỏ
       // qua fetch đầy đủ nếu version + accessStatus chưa thay đổi.
+      _lastWatchVersion   = currentVersion;
       _lastWatchAccStatus = publishConfig.status || 'private';
     } else {
-      // Sheet SEATING CHART chưa có sơ đồ nào — vẫn hiện dữ liệu mặc định
-      // cục bộ; bấm "Lưu sơ đồ" sẽ tạo dòng đầu tiên thật trên Sheet.
+      // Sheet SEATING CHART chưa có sơ đồ nào — vẫn hiện lưới trống cục bộ;
+      // bấm "Lưu sơ đồ" sẽ tạo dòng đầu tiên thật trên Sheet.
       sheets = [];
       currentId = '';
+      currentVersion = 0;
+      lockedStudents = loadLockedStudents('');
+      seatState = cloneState(SEAT_DEFAULT);
       roomConfig = normalizeRoom(null);
       publishConfig = { status: 'private' };
+      _lastWatchVersion   = 0;
+      _lastWatchAccStatus = 'private';
     }
     render();
   } catch (e) {
@@ -2554,9 +3101,10 @@ function scheduleFitBoard() {
 }
 
 function initSeating(opts = {}) {
-  gasUrl    = opts.gasUrl    || null;
-  userRole  = opts.userRole  || null;
-  userGroup = opts.userGroup != null ? String(opts.userGroup) : null;
+  gasUrl   = opts.gasUrl   || null;
+  userRole = opts.userRole || null;
+  desktopUser = readDesktopUser();
+  userName = opts.userName || readDesktopUserName(desktopUser);
   // Reset watch-state khi khởi tạo mới để poll đầu tiên luôn fetch đầy đủ.
   _lastWatchVersion   = 0;
   _lastWatchAccStatus = '';

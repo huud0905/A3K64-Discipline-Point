@@ -1019,13 +1019,42 @@ function getDerived() {
  * hoặc phản hồi không phải JSON hợp lệ. Lỗi luôn được log để dễ chẩn đoán,
  * thay vì bị "nuốt" âm thầm như bản gốc.
  */
+function getScoreboardAuthHeaders(extra = {}) {
+  const headers = { ...extra };
+  const readToken = value => {
+    if (!value) return '';
+    if (typeof value === 'object') {
+      if (value.expiresAt && Number(value.expiresAt) <= Date.now()) return '';
+      return typeof value.token === 'string' ? value.token : '';
+    }
+    if (typeof value !== 'string') return '';
+    try {
+      const parsed = JSON.parse(value);
+      return typeof parsed === 'string' ? parsed : readToken(parsed);
+    } catch {
+      return value;
+    }
+  };
+
+  let token = '';
+  try { token = readToken(window.A3K64Session?.currentToken?.()); } catch {}
+  if (!token) {
+    try { token = readToken(sessionStorage.getItem('a3k64-session-token')); } catch {}
+  }
+  if (!token) {
+    try { token = readToken(localStorage.getItem('a3k64-session-token')); } catch {}
+  }
+  if (token) headers.Authorization = 'Bearer ' + token;
+  return headers;
+}
+
 async function fetchFromGas(params={}) {
   if(!gasUrl) return null;
   try {
     const url = new URL(gasUrl);
     Object.entries(params).forEach(([k,v])=>url.searchParams.set(k,v));
     url.searchParams.set('t',String(Date.now()));
-    const res = await fetch(url.toString(),{method:'GET',redirect:'follow'});
+    const res = await fetch(url.toString(),{method:'GET',headers:getScoreboardAuthHeaders(),redirect:'follow'});
     if (!res.ok) {
       console.warn(`[fetchFromGas] HTTP ${res.status} cho action="${params.action||'?'}"`);
     }
@@ -1040,14 +1069,15 @@ let _scoreboardETag = '';
 async function fetchScoreboardFromGas(force=false, targetWeek=null) {
   if(!gasUrl) return null;
   try {
-    const reqWeek = Number(targetWeek || state.week) || 1;
+    const explicitWeek = targetWeek != null || weekPickedByUser || state.students.length > 0;
+    const reqWeek = explicitWeek ? (Number(targetWeek ?? state.week) || 1) : null;
     const url = new URL(gasUrl);
     url.searchParams.set('action', 'getScoreboard');
-    if (reqWeek) url.searchParams.set('week', String(reqWeek));
+    if (explicitWeek) url.searchParams.set('week', String(reqWeek));
     url.searchParams.set('t', String(Date.now()));
 
-    const headers = {};
-    const weekEtag = _weekETags.get(reqWeek) || '';
+    const headers = getScoreboardAuthHeaders();
+    const weekEtag = reqWeek != null ? (_weekETags.get(reqWeek) || '') : '';
     if (!force && weekEtag) {
       headers['If-None-Match'] = weekEtag;
     }
@@ -1064,7 +1094,7 @@ async function fetchScoreboardFromGas(force=false, targetWeek=null) {
     }
 
     const newEtag = res.headers.get('ETag');
-    if (newEtag) {
+    if (newEtag && reqWeek != null) {
       _weekETags.set(reqWeek, newEtag);
       _scoreboardETag = newEtag;
     }
@@ -1113,6 +1143,7 @@ function normalizeScoreboardPayload(json) {
     events:   Array.isArray(source?.events)?source.events:[],
     weeks:    Array.isArray(source?.weeks)?source.weeks:[],
     weekSettings: Array.isArray(source?.weekSettings)?source.weekSettings:[],
+    publicOnly: Boolean(source?.publicOnly || data?.publicOnly),
   };
 }
 
@@ -1180,11 +1211,24 @@ async function fetchRulesFromGas() {
 */
 
 function readDataCache() {
-  // Thử sessionStorage trước (cùng tab); fallback localStorage (từ preload ở tab login)
-  const parsed = SafeStorage.readJSON(sessionStorage, DATA_CACHE_KEY, null)
-              || SafeStorage.readJSON(localStorage,   DATA_CACHE_KEY, null);
-  if (!parsed || !parsed.remote || parsed.remote.publicOnly || !Array.isArray(parsed.remote.students) || !parsed.remote.students.length || !parsed.savedAt) return null;
-  if (Date.now() - parsed.savedAt > DATA_CACHE_MAX_AGE_MS) return null;
+  // Kiểm tra từng storage để cache hỏng không che mất cache hợp lệ.
+  const readValidCache = storage => {
+    const parsed = SafeStorage.readJSON(storage, DATA_CACHE_KEY, null);
+    if (!parsed) return null;
+    const remote = parsed.remote;
+    if (!remote || remote.publicOnly || !Array.isArray(remote.students)
+        || !remote.students.some(s => s && s.group != null && s.group !== '')
+        || !Array.isArray(remote.weeks) || !remote.weeks.length || !parsed.savedAt) {
+      SafeStorage.remove(storage, DATA_CACHE_KEY);
+      return null;
+    }
+    if (Date.now() - parsed.savedAt > DATA_CACHE_MAX_AGE_MS) return null;
+    return parsed;
+  };
+  const sessionCache = readValidCache(sessionStorage);
+  const localCache = readValidCache(localStorage);
+  const parsed = sessionCache || localCache;
+  if (!parsed) return null;
   if (parsed.etag) {
     const cachedWeek = Number(parsed.week || pickLatestWeek(parsed.remote.weeks, parsed.remote.weekSettings) || 1);
     if (!_weekETags.has(cachedWeek)) _weekETags.set(cachedWeek, parsed.etag);
@@ -1233,10 +1277,10 @@ async function loadScoreboardData(force=false) {
     setState({dataSource:DATA_SOURCE.LOADING});
   }
 
-  const reqWeek = Number(state.week) || 1;
+  const reqWeek = (!weekPickedByUser && !state.students.length) ? null : (Number(state.week) || 1);
   const remote = await fetchScoreboardFromGas(force, reqWeek);
   if (remote?._notModified) return; // Dữ liệu máy chủ không đổi (HTTP 304) -> giữ nguyên UI hiện tại
-  if(!remote) {
+  if(!remote || remote.publicOnly) {
     if(!cached && !state.students.length) {
       const isOfflineMock = !gasUrl && (typeof location !== 'undefined' && (location.hostname === 'localhost' || location.protocol === 'file:'));
       if (isOfflineMock) {
@@ -1267,7 +1311,7 @@ async function loadScoreboardData(force=false) {
 }
 
 function applyRemoteData(remote, opts={}) {
-  if (!remote || remote._notModified) return;
+  if (!remote || remote._notModified || remote.publicOnly) return;
   const requestedWeek = opts.requestedWeek != null ? Number(opts.requestedWeek) : null;
   remote = {
     students: Array.isArray(remote?.students)?remote.students:[],
@@ -2619,9 +2663,7 @@ function buildAbsencePage(d) {
         <div class="section-heading-inner">
           <div class="tt-heading-row">
             <strong>Theo dõi nghỉ học (lũy kế cả năm học)</strong>
-            <button type="button" class="toolbar-button export-absence" title="Xuất Excel danh sách nghỉ">${Icons.download}<span class="tb-label">Xuất Excel</span></button>
-          </div>
-          <span class="score-permission-note">
+          </div>          <span class="score-permission-note">
             <b>Nghỉ tập trung:</b> 2 buổi đầu miễn, từ buổi 3 trừ 200 (có phép) / 400 (không phép).
             <b>Nghỉ ôn thi:</b> tính riêng từng môn — mỗi môn được nghỉ 1 buổi không trừ, từ buổi thứ 2 của môn đó trừ 100, 200, 300, 400... (cấp số cộng 100).
             Mỗi học sinh có tổ hợp 2 môn tự chọn riêng — bấm ✎ trong ô "Ghi nhận" của từng bạn để đổi.
@@ -3017,8 +3059,8 @@ function _doRender() {
       const tabKey = btn.getAttribute('onclick')?.match(/setTab\('([^']+)'\)/)?.[1];
       if (tabKey) btn.classList.toggle('active', tabKey === state.activeTab);
     });
-    __a3RestoreFocus(root, focusInfo);
-    const newScrollEl2 = root.querySelector('.scoreboard-content');
+    syncToolbarExcelButton(state.activeTab);
+    __a3RestoreFocus(root, focusInfo);    const newScrollEl2 = root.querySelector('.scoreboard-content');
     if (newScrollEl2 && prevScrollTop) newScrollEl2.scrollTop = prevScrollTop;
     return;
   }
@@ -3048,15 +3090,27 @@ function _doRender() {
         </header>
         <!-- Toolbar -->
         ${!d.isStudentOnly?`
+
           <div class="scoreboard-actionbar">
-            <div class="toolbar-actions">
-              <button type="button" class="toolbar-button export" title="Xuất Excel">${Icons.download}<span class="tb-label">Xuất Excel</span></button>
-              <button type="button" class="toolbar-button camera" title="Chụp ảnh">${Icons.camera}<span class="tb-label">Chụp ảnh</span></button>
-              <button type="button" class="toolbar-button auto" title="Tự tính điểm">${Icons.sparkles}<span class="tb-label">Tự tính điểm</span></button>
-              <button type="button" class="toolbar-button" onclick="resetData()" title="Làm mới dữ liệu">${Icons.refresh}<span class="tb-label">Làm mới dữ liệu</span></button>
+            <div class="sb-toolbar-actions">
+              <button type="button" id="sb-btn-excel" class="sb-tb-btn sb-tb-excel" aria-label="${getToolbarExcelLabel(state.activeTab)}" data-tip="${getToolbarExcelLabel(state.activeTab)}" title="${getToolbarExcelLabel(state.activeTab)}" onclick="return window.handleToolbarExcelExport && window.handleToolbarExcelExport(event);">
+                ${Icons.download}
+                <span class="sb-sr">${getToolbarExcelLabel(state.activeTab)}</span>
+              </button>              <button type="button" id="sb-btn-capture" class="sb-tb-btn sb-tb-capture" aria-label="Chụp ảnh" data-tip="Chụp ảnh" title="Chụp ảnh">
+                ${Icons.camera}
+                <span class="sb-sr">Chụp ảnh</span>
+              </button>
+              <button type="button" id="sb-ai-trigger" class="sb-tb-btn sb-tb-ai" onclick="return window.__openSbAiMenu && window.__openSbAiMenu(event, this);" aria-haspopup="menu" aria-expanded="false" aria-label="Công cụ AI" data-tip="Công cụ AI" title="Công cụ AI">
+                <span aria-hidden="true">✨</span>
+                <svg class="sb-tb-caret" viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                <span class="sb-sr">Công cụ AI</span>
+              </button>
+              <button type="button" id="sb-btn-refresh" class="sb-tb-btn sb-tb-refresh" onclick="resetData()" aria-label="Làm mới dữ liệu" data-tip="Làm mới dữ liệu" title="Làm mới dữ liệu">
+                ${Icons.refresh}
+                <span class="sb-sr">Làm mới dữ liệu</span>
+              </button>
             </div>
-          </div>`:''}
-        <!-- Content -->
+          </div>`:''}        <!-- Content -->
         <main class="scoreboard-content">
           ${renderMainContent(d)}
         </main>
@@ -3086,21 +3140,52 @@ function _doRender() {
   __a3RestoreFocus(root, focusInfo);
   const newScrollEl = root.querySelector('.scoreboard-content');
   if (newScrollEl && prevScrollTop) newScrollEl.scrollTop = prevScrollTop;
-}
+  syncToolbarExcelButton(state.activeTab);
+  if (typeof initAiToolbarMenu === 'function') initAiToolbarMenu();}
 
 /* ============================================================
    EVENT HANDLERS (called from HTML)
 */
+function getToolbarExcelLabel(tab = state.activeTab) {
+  return tab === 'absence' ? 'Xuất Excel theo dõi nghỉ' : 'Xuất Excel bảng điểm';
+}
+
+function syncToolbarExcelButton(tab = state.activeTab) {
+  const btn = document.getElementById('sb-btn-excel');
+  if (!btn) return;
+  const label = getToolbarExcelLabel(tab);
+  btn.setAttribute('data-tip', label);
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('title', label);
+  const sr = btn.querySelector('.sb-sr');
+  if (sr) sr.textContent = label;
+}
+
+function handleToolbarExcelExport(event) {
+  event?.preventDefault?.();
+  event?.stopPropagation?.();
+  if (state.activeTab === 'absence') {
+    window.exportAttendanceExcel?.();
+  } else {
+    window.exportScoreboardExcel?.();
+  }
+}
+
+window.handleToolbarExcelExport = handleToolbarExcelExport;
+window.syncToolbarExcelButton = syncToolbarExcelButton;
+window.getActiveScoreboardTab = () => state.activeTab;
+
 function setTab(tab) {
   const d=getDerived();
   if(tab==='scoring'&&!d.canUseScoringTab) return;
   if(tab!=='overview'&&tab!=='scoring'&&tab!=='absence') return;
   setState({activeTab:tab}, 'setTab');
+  syncToolbarExcelButton(tab);
   if (tab === 'absence') {
     preloadMissingAbsenceWeeks();
   }
 }
-
+window.setTab = setTab;
 function toggleFilterSelect(id, ev) {
   if (ev) ev.stopPropagation();
   const menu = document.getElementById(`fsm-${id}`);
@@ -3188,8 +3273,7 @@ function toggleGroup(g,ev) {
 }
 
 // Close dropdowns on outside click
-document.addEventListener('click',e=>{
-  if(!e.target.closest('.filter-select')) {
+document.addEventListener('click',e=>{  if(!e.target.closest('.filter-select')) {
     document.querySelectorAll('.filter-select-menu').forEach(m=>m.style.display='none');
   }
   if(!e.target.closest('.abs-actions-cell')) {
@@ -3417,6 +3501,7 @@ function initScoreboard(opts={}) {
   applyDesktopAccent({ useFallback:true });
   fetchRulesFromGas().catch(() => {});
   render();
+  if (typeof initAiToolbarMenu === 'function') initAiToolbarMenu();
   loadScoreboardData().then(()=>startLivePolling());
   window.addEventListener('storage', () => applyDesktopAccent({ useFallback:false }));
 
@@ -3511,9 +3596,27 @@ function applyDesktopAccent({ useFallback, forcedColor } = {}) {
   }
 }
 
+function applyScoreboardTheme(rawTheme) {
+  if (!rawTheme || typeof document === 'undefined' || !document.documentElement) return;
+  const raw = String(rawTheme).trim().toLowerCase();
+  const resolved = (raw === 'auto' || raw === 'system')
+    ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    : (['dark', 'toi', 'tối'].includes(raw) ? 'dark' : 'light');
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.setAttribute('data-theme', resolved);
+  document.documentElement.classList.toggle('dark', resolved === 'dark');
+  document.documentElement.classList.toggle('theme-light', resolved === 'light');
+  document.documentElement.style.colorScheme = resolved;
+}
+
 window.addEventListener('message', (e) => {
-  if (e.data && (e.data.type === 'a3-accent-sync' || e.data.type === 'a3k64-accent-sync')) {
-    applyDesktopAccent({ forcedColor: e.data.accent || e.data.color });
+  const d = e && e.data;
+  if (!d) return;
+  if (d.type === 'a3-accent-sync' || d.type === 'a3k64-accent-sync') {
+    if (d.accent || d.color) applyDesktopAccent({ forcedColor: d.accent || d.color });
+    if (d.theme) applyScoreboardTheme(d.theme);
+  } else if (d.type === 'a3k64-theme-change' || d.type === 'theme_change') {
+    if (d.theme) applyScoreboardTheme(d.theme);
   }
 });
 
@@ -3526,4 +3629,436 @@ if(document.readyState==='loading') {
   });
 } else if(document.getElementById('scoreboard-root')&&!window.__scoreboard_manual_init) {
   initScoreboard();
+}
+
+function positionSbAiPopover(trigger, popover) {
+  const r = trigger.getBoundingClientRect();
+  const popW = popover.offsetWidth || 284;
+  const popH = popover.offsetHeight || 240;
+  const left = Math.max(12, Math.min(Math.round(r.right - popW), window.innerWidth - popW - 12));
+  let top = Math.round(r.bottom + 8);
+  if (top + popH > window.innerHeight - 12 && r.top - popH - 8 >= 12) {
+    top = Math.round(r.top - popH - 8);
+  }
+  popover.style.top = top + 'px';
+  popover.style.left = left + 'px';
+}
+
+function closeSbAiPopover() {
+  const popover = document.getElementById('sb-ai-popover');
+  const trigger = document.getElementById('sb-ai-trigger');
+  if (popover) {
+    popover.dataset.open = '0';
+    popover.classList.remove('is-open');
+    popover.style.setProperty('display', 'none', 'important');
+  }
+  if (trigger) {
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.classList.remove('is-open');
+  }
+}
+
+window.__openSbAiMenu = function (e, btnEl) {
+  if (e) {
+    if (e.preventDefault) e.preventDefault();
+    if (e.stopPropagation) e.stopPropagation();
+    if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+    if (e.__sbAiHandled) return false;
+    e.__sbAiHandled = true;
+  }
+
+  const trigger = btnEl || e?.currentTarget?.closest?.('#sb-ai-trigger') || e?.target?.closest?.('#sb-ai-trigger') || document.getElementById('sb-ai-trigger');
+  const popover = document.getElementById('sb-ai-popover');
+  if (!trigger || !popover) return false;
+
+  const willOpen = popover.dataset.open !== '1';
+  if (willOpen) {
+    popover.removeAttribute('hidden');
+    popover.dataset.open = '1';
+    popover.classList.add('is-open');
+    popover.style.setProperty('display', 'flex', 'important');
+    popover.style.setProperty('visibility', 'visible', 'important');
+    popover.style.setProperty('opacity', '1', 'important');
+    popover.style.setProperty('z-index', '999999', 'important');
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.classList.add('is-open');
+    positionSbAiPopover(trigger, popover);
+  } else {
+    closeSbAiPopover();
+  }
+  return false;
+};
+
+function initAiToolbarMenu() {
+  if (!window.__sbAiDocBound) {
+    window.__sbAiDocBound = true;
+
+    document.addEventListener('click', function (e) {
+      const t = e.target?.closest?.('#sb-ai-trigger');
+      if (t) {
+        if (!e.__sbAiHandled) window.__openSbAiMenu(e, t);
+        return;
+      }
+      const trigger = document.getElementById('sb-ai-trigger');
+      const popover = document.getElementById('sb-ai-popover');
+      if ((trigger && trigger.contains(e.target)) || (popover && popover.contains(e.target))) return;
+      if (popover && popover.dataset.open === '1') closeSbAiPopover();
+    });
+
+    document.addEventListener('click', function (e) {
+      const item = e.target?.closest?.('#sb-ai-popover .sb-ai-item');
+      if (item && !item.disabled && !item.classList.contains('disabled')) closeSbAiPopover();
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        const popover = document.getElementById('sb-ai-popover');
+        if (popover && popover.dataset.open === '1') {
+          closeSbAiPopover();
+          document.getElementById('sb-ai-trigger')?.focus();
+        }
+      }
+    });
+
+    window.addEventListener('scroll', closeSbAiPopover, { passive: true });
+    window.addEventListener('resize', function () {
+      const popover = document.getElementById('sb-ai-popover');
+      const trigger = document.getElementById('sb-ai-trigger');
+      if (popover && popover.dataset.open === '1' && trigger) {
+        positionSbAiPopover(trigger, popover);
+      }
+    });
+  }
+
+
+  window.toggleSbAiMenu = window.__openSbAiMenu;
+  window.closeAiMenu = closeSbAiPopover;
+  window.initAiToolbarMenu = initAiToolbarMenu;
+}
+
+let sbAssistantHistory = [];
+const sbAssistantState = {
+  busy: false,
+  history: sbAssistantHistory,
+  progressTimer: null,
+};
+function formatClassAssistantHtml(rawText) {
+  const escaped = escH(String(rawText || ''));
+  const inlineFmt = (str) => str
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>');
+
+  const lines = escaped.split(/\r?\n/);
+  const parts = [];
+  let listItems = [];
+
+  const flushList = () => {
+    if (!listItems.length) return;
+    parts.push('<ul>' + listItems.map((item) => '<li>' + item + '</li>').join('') + '</ul>');
+    listItems = [];
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const bulletMatch = line.match(/^\s*(?:[-*]|•)\s+(.+)$/);
+    if (bulletMatch) {
+      listItems.push(inlineFmt(bulletMatch[1]));
+    } else {
+      flushList();
+      parts.push(inlineFmt(line));
+    }
+  }
+  flushList();
+
+  let html = '';
+  for (let i = 0; i < parts.length; i++) {
+    const cur = parts[i];
+    const prev = i > 0 ? parts[i - 1] : '';
+    const isUl = cur.startsWith('<ul>');
+    const prevIsUl = prev.startsWith('<ul>');
+    if (i > 0 && !isUl && !prevIsUl) {
+      html += '<br>';
+    }
+    html += cur;
+  }
+  return html;
+}
+
+function openClassAssistantModal() {
+  const modal = document.getElementById('sb-class-assistant-modal');
+  if (!modal) return;
+  modal.hidden = false;
+  modal.style.display = 'flex';
+  modal.classList.add('is-open');
+  const input = document.getElementById('sb-assistant-input');
+  if (input) {
+    setTimeout(() => {
+      try { input.focus(); } catch (_) {}
+    }, 30);
+  }
+}
+
+function closeClassAssistantModal() {
+  const modal = document.getElementById('sb-class-assistant-modal');
+  if (!modal) return;
+  modal.classList.remove('is-open');
+  modal.hidden = true;
+  modal.style.display = 'none';
+}
+
+function appendClassAssistantBubble(role, textOrHtml, metaText, isHtml) {
+  const list = document.getElementById('sb-assistant-messages');
+  if (!list) return null;
+  const empty = document.getElementById('sb-assistant-empty');
+  if (empty) empty.hidden = true;
+
+  const isError = role === 'error';
+  const normalizedRole = isError ? 'assistant' : (role === 'user' ? 'user' : 'assistant');
+
+  const row = document.createElement('div');
+  row.className = 'sb-assistant-msg is-' + normalizedRole + (isError ? ' is-error' : '');
+
+  const bubble = document.createElement('div');
+  bubble.className = 'sb-assistant-bubble';
+  if (isHtml) {
+    bubble.innerHTML = String(textOrHtml || '');
+  } else {
+    bubble.textContent = String(textOrHtml || '');
+  }
+  row.appendChild(bubble);
+
+  if (metaText) {
+    const meta = document.createElement('div');
+    meta.className = 'sb-assistant-meta';
+    meta.textContent = String(metaText);
+    row.appendChild(meta);
+  }
+
+  list.appendChild(row);
+  list.scrollTop = list.scrollHeight;
+  return row;
+}
+
+function setClassAssistantProgress(active, weekCountHint) {
+  const bar = document.getElementById('sb-assistant-progress');
+  const textEl = document.getElementById('sb-assistant-progress-text');
+  const sendBtn = document.getElementById('sb-assistant-send-btn');
+
+  if (sbAssistantState.progressTimer) {
+    clearInterval(sbAssistantState.progressTimer);
+    sbAssistantState.progressTimer = null;
+  }
+
+  if (sendBtn) sendBtn.disabled = !!active;
+  if (!bar) return;
+
+  if (!active) {
+    bar.hidden = true;
+    bar.style.display = 'none';
+    return;
+  }
+
+  const weekSuffix = weekCountHint ? (' (' + weekCountHint + ' tuần)') : '';
+  const stages = [
+    'Đang huy động 4 Agent đọc song song dữ liệu các tuần' + weekSuffix + '...',
+    '4 Worker Agent đang đối chiếu điểm, lịch sử +/- và nghỉ học...',
+    'Agent tổng hợp đang kết hợp số liệu chính xác từ 4 luồng...',
+  ];
+  let idx = 0;
+  if (textEl) textEl.textContent = stages[0];
+  bar.hidden = false;
+  bar.style.display = 'flex';
+
+  sbAssistantState.progressTimer = setInterval(() => {
+    idx = (idx + 1) % stages.length;
+    if (textEl) textEl.textContent = stages[idx];
+  }, 2200);
+}
+
+async function sendClassAssistantQuestion(rawText) {
+  const q = String(rawText || '').trim();
+  if (!q || sbAssistantState.busy) return;
+
+  appendClassAssistantBubble('user', q, '', false);
+
+  const input = document.getElementById('sb-assistant-input');
+  if (input) {
+    input.value = '';
+    input.style.height = 'auto';
+  }
+
+  const base = String(
+    (typeof gasUrl === 'string' && gasUrl) ||
+    (window.A3K64_CONFIG && window.A3K64_CONFIG.gasUrl) ||
+    ''
+  ).replace(/\/+$/, '');
+
+  if (!base) {
+    appendClassAssistantBubble(
+      'error',
+      'Chưa cấu hình địa chỉ máy chủ API (gasUrl), nên không thể gửi câu hỏi tới Trợ lí A3K64.',
+      '',
+      false
+    );
+    return;
+  }
+
+  sbAssistantState.busy = true;
+  setClassAssistantProgress(true);
+
+  try {
+    const headers = (typeof getScoreboardAuthHeaders === 'function')
+      ? getScoreboardAuthHeaders({ 'Content-Type': 'application/json' })
+      : { 'Content-Type': 'application/json' };
+
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 45000) : null;
+
+    const res = await fetch(base + '/api/ai/class-assistant', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        action: 'class-assistant',
+        question: q,
+        history: sbAssistantHistory.slice(-8),
+      }),
+      signal: controller?.signal,
+    });
+
+    if (timeoutId) clearTimeout(timeoutId);
+    let json = null;
+    try {
+      json = await res.json();
+    } catch (_) {
+      json = null;
+    }
+
+    const data = (json && json.data && typeof json.data === 'object') ? json.data : json;
+    const answerText = (data && (data.answer || data.reply || data.result))
+      || (json && (json.answer || json.reply || json.result))
+      || '';
+
+    if (!res.ok || (json && json.ok === false) || (data && data.ok === false) || !answerText) {
+      const errMsg = (data && data.error) || (json && json.error) || ('Lỗi HTTP ' + res.status);
+      appendClassAssistantBubble('error', 'Không thể xử lý câu hỏi: ' + errMsg, '', false);
+      return;
+    }
+
+    const agentsUsed = Number((data && data.agentsUsed) ?? (json && json.agentsUsed) ?? 5);
+    const chunksCount = Number((data && data.chunksCount) ?? (json && json.chunksCount) ?? 4);
+    const totalWeeksScanned = Number((data && data.totalWeeksScanned) ?? (json && json.totalWeeksScanned) ?? 0);
+    const sec = (Number((data && data.durationMs) ?? (json && json.durationMs) ?? 0) / 1000).toFixed(1);
+    const metaText = '🤖 ' + agentsUsed + ' Agent (' + chunksCount + ' luồng song song) · ' + totalWeeksScanned + ' tuần · ' + sec + 's';
+
+    appendClassAssistantBubble('assistant', formatClassAssistantHtml(answerText), metaText, true);
+
+    sbAssistantHistory.push({ role: 'user', content: q });
+    sbAssistantHistory.push({ role: 'assistant', content: String(answerText) });
+    if (sbAssistantHistory.length > 16) {
+      sbAssistantHistory = sbAssistantHistory.slice(-16);
+    }
+    sbAssistantState.history = sbAssistantHistory;  } catch (err) {
+    const msg = (err && err.name === 'AbortError')
+      ? 'Yêu cầu quá thời gian chờ (45s) do mạng hoặc AI đang quá tải. Vui lòng thử lại.'
+      : ((err && err.message) ? err.message : 'Lỗi kết nối mạng.');
+    appendClassAssistantBubble('error', 'Lỗi khi kết nối Trợ lí A3K64: ' + msg, '', false);
+  } finally {
+    sbAssistantState.busy = false;
+    setClassAssistantProgress(false);
+  }
+}
+
+function initClassAssistantModal() {
+  if (window.__sbAssistantBound) return;
+  window.__sbAssistantBound = true;
+
+  document.addEventListener('click', (e) => {
+    const triggerBtn = e.target && e.target.closest ? e.target.closest('#btn-sb-class-assistant') : null;
+    if (triggerBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof closeSbAiPopover === 'function') closeSbAiPopover();
+      openClassAssistantModal();
+      return;
+    }
+
+    const closeBtn = e.target && e.target.closest ? e.target.closest('#sb-assistant-close-btn') : null;
+    if (closeBtn) {
+      e.preventDefault();
+      closeClassAssistantModal();
+      return;
+    }
+
+    const clearBtn = e.target && e.target.closest ? e.target.closest('#sb-assistant-clear-btn') : null;
+    if (clearBtn) {
+      e.preventDefault();
+      if (sbAssistantState.busy) return;
+      sbAssistantHistory = [];
+      sbAssistantState.history = sbAssistantHistory;
+      const list = document.getElementById('sb-assistant-messages');
+      const empty = document.getElementById('sb-assistant-empty');
+      if (list) {
+        Array.from(list.querySelectorAll('.sb-assistant-msg')).forEach((el) => el.remove());
+      }
+      if (empty) empty.hidden = false;
+      return;
+    }
+    const chip = e.target && e.target.closest ? e.target.closest('.sb-assistant-chip') : null;
+    if (chip) {
+      e.preventDefault();
+      const q = chip.getAttribute('data-question') || chip.textContent || '';
+      if (q.trim()) sendClassAssistantQuestion(q);
+      return;
+    }
+
+    const modal = document.getElementById('sb-class-assistant-modal');
+    if (modal && !modal.hidden && e.target === modal) {
+      closeClassAssistantModal();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('sb-class-assistant-modal');
+      if (modal && !modal.hidden && modal.style.display !== 'none') {
+        closeClassAssistantModal();
+      }
+    }
+  });
+
+  const form = document.getElementById('sb-assistant-form');
+  if (form) {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('sb-assistant-input');
+      if (input) sendClassAssistantQuestion(input.value);
+    });
+  }
+
+  const input = document.getElementById('sb-assistant-input');
+  if (input) {
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 120) + 'px';
+    });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendClassAssistantQuestion(input.value);
+      }
+    });
+  }
+
+  window.openClassAssistantModal = openClassAssistantModal;
+  window.closeClassAssistantModal = closeClassAssistantModal;
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    initAiToolbarMenu();
+    initClassAssistantModal();
+  });
+} else {
+  initAiToolbarMenu();
+  initClassAssistantModal();
 }

@@ -736,6 +736,19 @@ sót mục nào, không thêm chữ nào ngoài JSON, đúng định dạng:
     }
   }
 
+  // Hàm quét AI toàn bộ (gọi từ nút #sb-ai-btn-scan)
+  async function _runScan(shift) {
+    if (!_canUseAudit()) return;
+    const all = _allScannableEvents();
+    const target = (shift ? all : all.filter(e => !_checked.has(e.id))).filter(e => !_isDismissedEvent(e));
+    _lastScanCount = target.length;
+    console.log(`[A3PostSaveAudit] scan: tổng=${all.length}, sẽ quét=${target.length}, shift=${shift}, đã checked=${_checked.size}`);
+    if (!target.length) return;
+    if (typeof _notify === 'function' && target.length > 3) {
+      _notify(`AI đang quét ${shift ? 'lại toàn bộ ' : ''}${target.length} mục điểm ở nền…`, 'info');
+    }
+    _enqueue(target, { force: shift });
+  }
   function _dedupeById(events) {
     const seen = new Set();
     const out = [];
@@ -1542,101 +1555,40 @@ sót mục nào, không thêm chữ nào ngoài JSON, đúng định dạng:
   }
 
   /* ----------------------------------------------------------
-     NÚT "QUÉT AI" TRÊN TOOLBAR
-     Inject vào .toolbar-actions ngay sau nút "Tự tính điểm" (.auto).
-     Khi bấm: xoá cache checked → quét lại toàn bộ → thông báo kết quả.
+     BIND EVENT vào nút #sb-ai-btn-scan đã có sẵn trong #sb-ai-popover
   ---------------------------------------------------------- */
+  (function _bindScanBtn() {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', _patchToolbarScanBtn);
+    } else {
+      _patchToolbarScanBtn();
+    }
+  })();
+
   function _patchToolbarScanBtn() {
-    const tryInject = () => {
-      if (!_canUseAudit()) return; // chỉ hiện cho admin/gvcn
-      const bars = document.querySelectorAll('.toolbar-actions');
-      bars.forEach(bar => {
-        if (bar.querySelector('.toolbar-button.ai-scan')) return; // đã có rồi
-        const autoBtn = bar.querySelector('.toolbar-button.auto');
-        if (!autoBtn) return;
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'toolbar-button ai-scan';
-        btn.title = 'Quét các mục chưa kiểm tra bằng AI (giữ Shift: quét lại toàn bộ)';
-        btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
-          <circle cx="11" cy="11" r="8"/>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          <path d="M11 8v3l2 2"/>
-        </svg><span class="tb-label">Quét AI</span>`;
-
-        let _gating = false;
-        btn.addEventListener('click', async (e) => {
-          if (btn.classList.contains('scanning') || _gating) return;
-          const shift = !!(e && e.shiftKey);
-          if (window.A3AI && window.A3AI.requireMax) {
-            _gating = true;
-            let paid = false;
-            try { paid = await window.A3AI.requireMax('Quét AI và Hậu kiểm AI chạy tự động thuộc gói Max. Nâng cấp để AI tự rà soát lỗi điểm cho cả lớp.'); }
-            finally { _gating = false; }
-            if (!paid) return;
-          }
-          btn.classList.add('scanning');
-          btn.querySelector('.tb-label').textContent = 'Đang quét…';
-
-          // Mặc định CHỈ quét mục chưa từng quét (mục đã quét / đã Bỏ qua thì
-          // giữ nguyên, không quét lại). Giữ Shift khi bấm = quét lại toàn bộ
-          // (vẫn bỏ qua các mục đã bấm "Bỏ qua").
-          if (shift) {
-            _checked.clear();
-            _saveSet(CHECKED_KEY, _checked);
-            _forceNextScan = true;
-          }
-          _initialScanDone = false;
-          _initialScanTries = 0;
-
-          // Lấy danh sách "Bỏ qua" mới nhất từ server (máy khác có thể vừa bỏ qua)
-          _loadDismissedRemote().finally(_waitForDataAndScan);
-
-          // Sau khi queue chạy xong thì phục hồi nút (tối đa 30s chờ)
-          const MAX_WAIT = 15 * 60 * 1000; // quét nhiều lô, giãn cách ~5s/lô
-          const POLL_MS = 800;
-          let elapsed = 0;
-          const poll = setInterval(() => {
-            elapsed += POLL_MS;
-            const done = _initialScanDone && !_busy && _queue.length === 0;
-            if (done || elapsed >= MAX_WAIT) {
-              clearInterval(poll);
-              btn.classList.remove('scanning');
-              btn.querySelector('.tb-label').textContent = 'Quét AI';
-              if (done && typeof _notify === 'function') {
-                const sugN = _suggestions.length;
-                if (_lastScanCount === 0) {
-                  _notify('Không có mục mới cần quét — mục đã quét hoặc đã bỏ qua sẽ không quét lại.', 'info');
-                  return;
-                }
-                _notify(
-                  sugN > 0
-                    ? `AI tìm thấy ${sugN} mục có thể sai — xem badge góc phải.`
-                    : 'AI đã quét xong — không phát hiện lỗi nào.',
-                  sugN > 0 ? 'warn' : 'success'
-                );
-              }
-            }
-          }, POLL_MS);
-        });
-
-        autoBtn.insertAdjacentElement('afterend', btn);
+    const btn = document.querySelector('#sb-ai-popover #sb-ai-btn-scan');
+    if (!btn || btn.dataset.scanBound) return;
+    btn.dataset.scanBound = '1';
+    btn.addEventListener('click', function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      const shift = !!(e && e.shiftKey);
+      if (btn.classList.contains('scanning') || (typeof _gating !== 'undefined' && _gating)) return;
+      btn.classList.add('scanning');
+      btn.setAttribute('aria-label', 'Đang quét...');
+      _runScan(shift).finally(() => {
+        btn.classList.remove('scanning');
+        btn.setAttribute('aria-label', 'Quét AI');
       });
-    };
-
-    tryInject();
-    const obs = new MutationObserver(tryInject);
-    obs.observe(document.body, { childList: true, subtree: true });
+    });
   }
+  const patchToolbarScanBtn = _patchToolbarScanBtn;
 
-  function _boot() {
-    _installHook();
+  function _boot() {    _installHook();
     _loadDismissedRemote().finally(_waitForDataAndScan);
     _watchModal();
-    _patchToolbarScanBtn();
-  }
-  if (document.readyState === 'loading') {
+    if (typeof _patchToolbarScanBtn === 'function') _patchToolbarScanBtn();
+  }  if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', _boot);
   } else {
     _boot();

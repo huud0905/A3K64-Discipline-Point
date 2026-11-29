@@ -2355,12 +2355,26 @@ function _postProcessResults(list, rawText) {
      qua innerHTML → listener phải dùng delegation trên document.
   ──────────────────────────────────────────────────────── */
   function _bindToolbarButton() {
-    document.addEventListener('click', (e) => {
-      if (e.target.closest?.('.toolbar-button.auto')) {
+    // Bind vào nút #sb-ai-btn-auto trong #sb-ai-popover (kiến trúc mới)
+    function doInit() {
+      const btn = document.getElementById('sb-ai-btn-auto');
+      if (!btn || btn.dataset.autoBound) return;
+      btn.dataset.autoBound = '1';
+      btn.addEventListener('click', function(e) {
         e.preventDefault();
         e.stopPropagation();
         _open_modal();
-      }
+      });
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', doInit);
+    } else {
+      doInit();
+    }
+    // Fallback: delegation cũ cho trường hợp render lại DOM
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest?.('#sb-ai-btn-auto');
+      if (btn) { e.preventDefault(); e.stopPropagation(); _open_modal(); }
     });
   }
 
