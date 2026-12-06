@@ -3660,6 +3660,81 @@
 .v2-day-total-zero { opacity: 1; }
 .v2-day-total.active { box-shadow: 0 0 0 2px var(--accent); }
 .v2-undo-banner:empty, .v2-undo-banner[hidden] { display: none !important; }
+
+/* ── Mobile touch & usability fixes (<= 767px) ── */
+@media (max-width: 767px) {
+  #a3-score-modal-root,
+  .v2-backdrop,
+  .v2-modal {
+    height: 100%;
+    height: calc(var(--app-vh, 1vh) * 100);
+    height: 100dvh;
+    max-height: 100%;
+  }
+  .v2-body {
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    min-height: 0;
+  }
+  .v2-day-strip {
+    height: auto;
+    min-height: 40px;
+    padding: 2px 0;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x;
+    scrollbar-width: none;
+  }
+  .v2-day-strip::-webkit-scrollbar { display: none; }
+  /* Đưa khung Chấm từ nội quy lên trước Trợ lý AI trên điện thoại để chấm nhanh ngay */
+  .v2-tool-drawer-inner {
+    display: flex;
+    flex-direction: column;
+  }
+  #v2-panel-rule { order: 1; }
+  #v2-panel-ai   { order: 2; }
+  /* Giới hạn chiều cao danh sách nội quy trên mobile để không đẩy trôi toàn bộ màn hình */
+  #v2-rule-dropdown {
+    max-height: 220px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    border: 1px solid var(--border-input);
+    border-radius: 12px;
+    margin-top: 4px;
+  }
+  .v2-bulk-select {
+    min-width: 0;
+    width: 100%;
+  }
+  .v2-scope-label {
+    flex: 1 1 100%;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+  }
+  .v2-ev-title {
+    white-space: normal;
+    word-break: break-word;
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .v2-footer {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .v2-footer-hint {
+    display: none;
+  }
+  .v2-save-btn,
+  .v2-add-btn,
+  .v2-close-btn,
+  .v2-day-tab,
+  .v2-ev-del,
+  .v2-dd-item {
+    touch-action: manipulation;
+  }
+}
 `;
     document.head.appendChild(st);
   })();

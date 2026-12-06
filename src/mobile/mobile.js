@@ -39,14 +39,14 @@ function isMobileDeviceUA() {
 /* App key → iframe src mapping */
 function mobIframeSrc(appKey) {
   const map = {
-    dashboard: '../modules/scoreboard/scoreboard-window.html',
-    settings:  '../modules/settings/settings-window.html',
+    dashboard: '../modules/scoreboard/scoreboard-window.html?v=20261124-audited',
+    settings:  '../modules/settings/settings-window.html?v=20261124-audited',
     students:  '../modules/seating/seating-window.html?v=20261124-audited',
-    profile:   '../modules/profile/profile-window.html',
-    duty:      '../modules/duty/duty-window.html',
-    summary:   '../modules/summary/summary-window.html',
-    chat:      '../modules/chat/chat-window.html',
-    admin:     '../modules/admin/admin-window.html',
+    profile:   '../modules/profile/profile-window.html?v=20261124-audited',
+    duty:      '../modules/duty/duty-window.html?v=20261124-audited',
+    summary:   '../modules/summary/summary-window.html?v=20261124-audited',
+    chat:      '../modules/chat/chat-window.html?v=20261124-audited',
+    admin:     '../modules/admin/admin-window.html?v=20261124-audited',
   };
   return map[appKey] || null;
 }
@@ -395,7 +395,8 @@ function mobRender() {
   });
   mobUpdateOfflineBanner();
 
-  // P1-40: Khởi tạo danh sách app đang mở (sẽ ẩn vì chưa có app nào ngoài tab-bar)  updateDrawerAppList();
+  // P1-40: Khởi tạo danh sách app đang mở (sẽ ẩn vì chưa có app nào ngoài tab-bar)
+  updateDrawerAppList();
 }
 /* ── Navigation ── */
 function mobSwitchTab(tabKey) {
@@ -436,7 +437,8 @@ function mobOpenApp(appKey) {
     return;
   }
 
-  // If page already exists in DOM, just switch to it  const existing = document.getElementById(`mob-page-${appKey}`);
+  // If page already exists in DOM, just switch to it
+  const existing = document.getElementById(`mob-page-${appKey}`);
   if (existing) {
     mobActiveTab = appKey;
     document.querySelectorAll('.mob-page').forEach(p => p.classList.remove('active'));
@@ -463,7 +465,8 @@ function mobOpenApp(appKey) {
       mobOpenedApps[appKey] = frame;
       mobStartIframeTimer(appKey);
     }
-    // Force reflow then activate for transition    requestAnimationFrame(() => newPage.classList.add('active'));
+    // Force reflow then activate for transition
+    requestAnimationFrame(() => newPage.classList.add('active'));
   } else {
     mobActiveTab = appKey;
   }
@@ -484,7 +487,8 @@ function mobCloseApp(appKey) {
   delete mobOpenedApps[appKey];
   const page = document.getElementById(`mob-page-${appKey}`);
   if (page) {
-    // Cleanup iframe reference    const iframe = page.querySelector('iframe.win-embed-frame');
+    // Cleanup iframe reference
+    const iframe = page.querySelector('iframe.win-embed-frame');
     if (iframe) {
       iframe.src = 'about:blank';
       iframe.remove();
