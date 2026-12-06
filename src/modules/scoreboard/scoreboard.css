@@ -1424,7 +1424,7 @@ svg     { display: inline-block; vertical-align: middle; }
    ============================================================ */
 @media (max-width: 767px) {
   .score-table-wrap.score-detail-desktop-only { display: none !important; }
-  .score-card-list.score-detail-mobile-only   { display: flex !important; }
+  .score-card-list.score-detail-mobile-only   { display: flex !important; padding-bottom: 72px; }
 }
 
 /* Trước đây dùng rgba cứng alpha .12 + chữ pastel #6ee7b7/#fca5a5 — quá

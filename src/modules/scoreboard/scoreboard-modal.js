@@ -1909,9 +1909,10 @@
 
 /* ── Root & Backdrop ─────────────────────────────────────────── */
 #a3-score-modal-root {
-  position: fixed; inset: 0; z-index: 8000; pointer-events: none;
+  position: fixed; inset: 0; z-index: 10050; pointer-events: none;
 }
 #a3-score-modal-root:not(:empty) { pointer-events: auto; }
+body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
 
 /* Backdrop ẩn đi — modal chiếm full app */
 .v2-backdrop {
@@ -3666,36 +3667,130 @@
   #a3-score-modal-root,
   .v2-backdrop,
   .v2-modal {
+    width: 100%;
+    max-width: 100vw;
     height: 100%;
     height: calc(var(--app-vh, 1vh) * 100);
     height: 100dvh;
     max-height: 100%;
+    overflow: hidden;
   }
-  .v2-body {
+  /* QUAN TRỌNG: khóa cột grid = minmax(0, 1fr) để thanh ngày (.v2-day-strip) không kéo modal tràn ngang 439px cắt mất nút X & nút Lưu */
+  .v2-modal {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+  }
+  .v2-header,
+  .v2-menubar,
+  .v2-body,
+  .v2-footer {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .v2-header {
+    flex-wrap: nowrap;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .v2-header-info {
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+  }
+  .v2-header-info > div:last-child {
+    min-width: 0;
+  }
+  .v2-header-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .v2-close-btn {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+  .v2-menubar {
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  .v2-menubar-left {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    touch-action: pan-y;
-    overscroll-behavior: contain;
-    min-height: 0;
   }
   .v2-day-strip {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     height: auto;
-    min-height: 40px;
+    min-height: 36px;
     padding: 2px 0;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-x;
     scrollbar-width: none;
   }
   .v2-day-strip::-webkit-scrollbar { display: none; }
-  /* Đưa khung Chấm từ nội quy lên trước Trợ lý AI trên điện thoại để chấm nhanh ngay */
-  .v2-tool-drawer-inner {
+  .v2-day-tab {
+    height: 34px;
+    min-width: 44px;
+    padding: 0 9px;
+    font-size: 12.5px;
+  }
+  .v2-body {
     display: flex;
     flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+    min-height: 0;
+    padding: 8px 10px 14px;
+    gap: 10px;
   }
-  #v2-panel-rule { order: 1; }
-  #v2-panel-ai   { order: 2; }
+  /* Phẳng hoá khung bọc .v2-left trên mobile để bỏ lề thừa 76px và xếp đúng thứ tự: Chấm nội quy → Nội dung chấm → Trợ lý AI */
+  .v2-left,
+  .v2-tool-drawer,
+  .v2-tool-drawer-inner {
+    display: contents !important;
+  }
+  #v2-panel-rule {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
+    box-sizing: border-box;
+    flex-shrink: 0;
+  }
+  #v2-col-right {
+    order: 2;
+    width: 100%;
+    min-width: 0;
+    flex: 0 0 auto;
+    min-height: 150px;
+    padding: 12px;
+    box-sizing: border-box;
+  }
+  #v2-panel-ai {
+    order: 3;
+    width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  #v2-review-list {
+    max-height: 40vh;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
   /* Giới hạn chiều cao danh sách nội quy trên mobile để không đẩy trôi toàn bộ màn hình */
   #v2-rule-dropdown {
-    max-height: 220px;
+    max-height: 210px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     touch-action: pan-y;
@@ -3703,16 +3798,52 @@
     border-radius: 12px;
     margin-top: 4px;
   }
-  .v2-bulk-select {
+  .v2-search-row {
+    width: 100%;
     min-width: 0;
+  }
+  .v2-search-box {
+    min-width: 0;
+  }
+  .v2-subject-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
     width: 100%;
   }
-  .v2-scope-label {
-    flex: 1 1 100%;
+  .v2-subject-row .v2-select {
+    width: 100%;
+    min-width: 0;
+  }
+  .v2-subject-row .v2-count-wrap {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .v2-subject-row .v2-scope-label {
+    grid-column: 1 / -1;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     font-size: 13px;
+    min-width: 0;
+  }
+  .v2-subject-row .v2-bulk-select {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+  }
+  .v2-special-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .v2-special-title {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  .v2-special-pts {
+    width: 82px;
+    flex: 0 0 82px;
   }
   .v2-ev-title {
     white-space: normal;
@@ -3721,10 +3852,20 @@
     text-overflow: clip;
   }
   .v2-footer {
-    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+  }
+  .v2-footer-left {
+    display: none;
   }
   .v2-footer-hint {
     display: none;
+  }
+  .v2-save-btn {
+    width: 100%;
+    flex: 1 1 100%;
+    min-width: 0;
+    height: 44px;
   }
   .v2-save-btn,
   .v2-add-btn,
