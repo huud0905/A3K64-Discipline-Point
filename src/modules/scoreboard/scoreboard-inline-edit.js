@@ -228,7 +228,15 @@
     } else {
       if (searchInp) { searchInp.value = ''; searchInp.dispatchEvent(new Event('input')); }
       if (titleInp) titleInp.value = parsed.contentTitle;
-      if (ptsInp)   ptsInp.value   = parsed.points == null ? '' : String(parsed.points / (parsed.count || 1));
+      if (ptsInp) {
+        if (parsed.points == null) {
+          ptsInp.value = '';
+        } else {
+          const unitPts = parsed.points / (parsed.count || 1);
+          ptsInp.value = unitPts > 0 ? `+${unitPts}` : String(unitPts);
+        }
+        ptsInp.dispatchEvent(new Event('input'));
+      }
       const spCat = root.querySelector('#v2-special-category');
       if (spCat) { spCat.value = parsed.category; spCat.dispatchEvent(new Event('change')); }
       if (parsed.category === 'HOC_TAP' && parsed.subject) {

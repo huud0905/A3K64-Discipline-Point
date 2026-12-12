@@ -1938,6 +1938,9 @@ async function _executeAddGvnnEvent({ studentId, week, dayLabel, tiet } = {}) {
     if (json?.ok === false) {
       return { ok: false, error: json.error || 'Máy chủ từ chối ghi GVNN.' };
     }
+    if (json?.data && json.data.ok === false) {
+      return { ok: false, error: json.data.error || 'Máy chủ từ chối ghi GVNN.' };
+    }
     const resultData = json?.data || {};
 
     // Áp dữ liệu bảng điểm mới nhất (đã bao gồm bản ghi GVNN vừa tạo) —
@@ -3282,6 +3285,7 @@ document.addEventListener('click',e=>{  if(!e.target.closest('.filter-select')) 
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape') {
+    if (document.getElementById('v2-gvnn-dialog-backdrop')) return;
     document.querySelectorAll('.filter-select-menu').forEach(m=>m.style.display='none');
     document.querySelectorAll('.tt-record-panel').forEach(p=>p.style.display='none');
     if(state.editingStudentId) closeModal();

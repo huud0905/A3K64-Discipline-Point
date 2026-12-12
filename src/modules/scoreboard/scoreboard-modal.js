@@ -43,6 +43,7 @@
   let _category = null;      // CATEGORY.* đang chọn
   let _spCategory = null;    // loại của mục "Lỗi / Thưởng đặc biệt" (mặc định Nề nếp)
   let _spSubject = null;     // môn của mục đặc biệt (chỉ dùng khi loại = Học tập)
+  let _spSign = -1;          // dấu mặc định cho mục đặc biệt: -1 (trừ) | 1 (cộng)
   let _bulkScope = 'single'; // 'single'|'group'|'selected'
   let _bulkSelected = [];    // id[] học sinh được chọn bulk
   let _bulkNote = '';
@@ -183,7 +184,7 @@
   function _filteredRules() {
     const ordered = _orderedRules();
     const query = normalizeVi(_ruleSearch.trim());
-    if (!query) return ordered.filter(r => r.category === _cat()).slice(0, 16);
+    if (!query) return ordered.filter(r => r.category === _cat());
 
     const terms = query.split(/\s+/).filter(Boolean);
     const rank = r => {
@@ -196,7 +197,7 @@
     }).sort((a, b) =>
       rank(a) - rank(b) ||
       Number(b.category === _cat()) - Number(a.category === _cat())
-    ).slice(0, 16);
+    ).slice(0, 50);
   }
   /* ----------------------------------------------------------
      OPEN / CLOSE
@@ -255,6 +256,7 @@
     _category = CATEGORY.STUDY;
     _spCategory = CATEGORY.DISCIPLINE;
     _spSubject = subjects[0];
+    _spSign = -1;
     _bulkScope = 'single';
     _bulkSelected = [studentId];
     _bulkNote = '';
@@ -427,7 +429,8 @@
             </div>
             <div class="v2-special-row">
               <input type="text" class="v2-special-title" id="v2-special-title" placeholder="Tên lỗi hoặc thưởng…"/>
-              <input type="text" class="v2-special-pts" id="v2-special-pts" inputmode="numeric" placeholder="±điểm"/>
+              <button type="button" class="v2-special-sign is-minus" id="v2-special-sign" aria-label="Đổi dấu cộng hoặc trừ" title="Đang chọn: Trừ điểm (bấm để đổi sang Cộng)">−</button>
+              <input type="text" class="v2-special-pts" id="v2-special-pts" inputmode="text" placeholder="điểm"/>
               <button type="button" class="v2-special-add-btn" id="v2-special-add-btn">Thêm</button>
             </div>
           </div>
@@ -655,8 +658,40 @@
     });
 
     // Special add
+    const spSignBtn = root.querySelector('#v2-special-sign');
+    const spPtsInput = root.querySelector('#v2-special-pts');
+    const syncSpSignBtn = () => {
+      if (!spSignBtn) return;
+      const isMinus = _spSign < 0;
+      spSignBtn.textContent = isMinus ? '−' : '+';
+      spSignBtn.classList.toggle('is-minus', isMinus);
+      spSignBtn.classList.toggle('is-plus', !isMinus);
+      spSignBtn.title = isMinus
+        ? 'Đang chọn: Trừ điểm (bấm để đổi sang Cộng)'
+        : 'Đang chọn: Cộng điểm (bấm để đổi sang Trừ)';
+    };
+    syncSpSignBtn();
+    spSignBtn?.addEventListener('click', () => {
+      _spSign = _spSign < 0 ? 1 : -1;
+      syncSpSignBtn();
+      if (spPtsInput) {
+        const cleaned = spPtsInput.value.trim().replace(/^[+\-−–—]\s*/, '');
+        if (cleaned) spPtsInput.value = cleaned;
+        spPtsInput.focus();
+      }
+    });
+    spPtsInput?.addEventListener('input', () => {
+      const raw = spPtsInput.value.trim();
+      if (/^[-−–—]/.test(raw)) {
+        _spSign = -1;
+        syncSpSignBtn();
+      } else if (/^\+/.test(raw)) {
+        _spSign = 1;
+        syncSpSignBtn();
+      }
+    });
     root.querySelector('#v2-special-add-btn')?.addEventListener('click', _handleSpecialAdd);
-    root.querySelector('#v2-special-pts')?.addEventListener('keydown', e => {
+    spPtsInput?.addEventListener('keydown', e => {
       if (e.key === 'Enter') _handleSpecialAdd();
     });
 
@@ -691,6 +726,7 @@
   }
   function _onDocKey(e) {
     if (!_open) { _unbindEvents(); return; }
+    if (document.getElementById('v2-gvnn-dialog-backdrop')) return;
     if (e.key === 'Escape') _handleSaveAndClose();
   }
 
@@ -1655,7 +1691,7 @@
           </div>
           <div class="v2-gvnn-field">
             <label for="v2-gvnn-count">Số lần</label>
-            <input type="number" id="v2-gvnn-count" min="1" max="20" step="1" value="1" inputmode="numeric" autocomplete="off" />
+            <input type="number" id="v2-gvnn-count" min="1" max="20" step="1" value="${Math.max(1, Math.trunc(_violationCount || 1))}" inputmode="numeric" autocomplete="off" />
           </div>
           <div class="v2-gvnn-error" id="v2-gvnn-error" hidden></div>
           <div class="v2-gvnn-divider"></div>
@@ -1674,7 +1710,7 @@
 
       let settled = false;
       function cleanup() {
-        document.removeEventListener('keydown', onKeydown);
+        window.removeEventListener('keydown', onKeydown, true);
         if (_cancelGvnnDialog === cancelDialog) _cancelGvnnDialog = null;
         backdrop.remove();
       }
@@ -1705,14 +1741,14 @@
         finish({ tiet: Math.trunc(tiet), count: Math.trunc(count) });
       }
       function onKeydown(e) {
-        if (e.key === 'Escape') { e.preventDefault(); finish(null); }
-        if (e.key === 'Enter') { e.preventDefault(); submit(); }
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); finish(null); }
+        if (e.key === 'Enter') { e.preventDefault(); e.stopImmediatePropagation(); submit(); }
       }
 
       cancelBtn.addEventListener('click', () => finish(null));
       confirmBtn.addEventListener('click', submit);
       backdrop.addEventListener('click', e => { if (e.target === backdrop) finish(null); });
-      document.addEventListener('keydown', onKeydown);
+      window.addEventListener('keydown', onKeydown, true);
 
       setTimeout(() => tietInput.focus(), 30);
     });
@@ -1779,13 +1815,35 @@
     _patchDropdown();
   }
 
-  function _handleSpecialAdd() {    const root = _getRoot();
-    const title = root?.querySelector('#v2-special-title')?.value?.trim();
-    const pts = Number(root?.querySelector('#v2-special-pts')?.value);
-    if (!title || !isFinite(pts) || pts === 0) return;
-    _stageScore({ title, points: pts, category: _spCat(), subject: _spSub() });
+  function _handleSpecialAdd() {
+    const root = _getRoot();
     const titleInput = root?.querySelector('#v2-special-title');
     const ptsInput = root?.querySelector('#v2-special-pts');
+    const title = titleInput?.value?.trim();
+    const rawPts = String(ptsInput?.value || '')
+      .replace(/[−–—]/g, '-')
+      .replace(/\s+/g, '');
+    let pts = NaN;
+    if (rawPts) {
+      if (rawPts.startsWith('-')) {
+        pts = -Math.abs(Number(rawPts.slice(1)));
+      } else if (rawPts.startsWith('+')) {
+        pts = Math.abs(Number(rawPts.slice(1)));
+      } else {
+        pts = (_spSign < 0 ? -1 : 1) * Math.abs(Number(rawPts));
+      }
+    }
+    if (!title) {
+      _notify('Vui lòng nhập tên lỗi hoặc thưởng.', 'warning');
+      titleInput?.focus();
+      return;
+    }
+    if (!Number.isFinite(pts) || pts === 0) {
+      _notify('Vui lòng nhập số điểm hợp lệ khác 0.', 'warning');
+      ptsInput?.focus();
+      return;
+    }
+    _stageScore({ title, points: pts, category: _spCat(), subject: _spSub() });
     if (titleInput) titleInput.value = '';
     if (ptsInput) ptsInput.value = '';
     _setDrawerTool(null);
@@ -2397,6 +2455,19 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   transition: border-color .14s ease, box-shadow .14s ease;
 }
 .v2-special-title { flex: 1; min-width: 0; }
+.v2-special-sign {
+  width: 38px; height: 38px; flex-shrink: 0;
+  border-radius: 10px; font-size: 18px; font-weight: 900;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: background .15s, border-color .15s, color .15s, transform .1s;
+}
+.v2-special-sign:active { transform: scale(.94); }
+.v2-special-sign.is-minus {
+  color: #f87171; background: rgba(239,68,68,.12); border: 1.5px solid rgba(248,113,113,.38);
+}
+.v2-special-sign.is-plus {
+  color: #34d399; background: rgba(16,185,129,.12); border: 1.5px solid rgba(52,211,153,.38);
+}
 .v2-special-pts   { width: 74px; }
 .v2-special-title:focus,
 .v2-special-pts:focus {
@@ -2802,7 +2873,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   .v2-select { height: 40px; }
   .v2-rule-search-input { height: 44px; }
   .v2-add-btn { height: 44px; padding: 0 16px; }
-  .v2-special-title, .v2-special-pts, .v2-special-add-btn { height: 42px; }
+  .v2-special-title, .v2-special-sign, .v2-special-pts, .v2-special-add-btn { height: 42px; }
   .v2-subject-row { gap: 6px; }
   .v2-select { flex: 1; min-width: 0; }
 
@@ -3041,11 +3112,12 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
    modal-root) vì được mở trong lúc modal chấm điểm đang mở.
 */
 .v2-gvnn-backdrop {
-  position: fixed; inset: 0; z-index: 9000;
+  position: fixed; inset: 0; z-index: 10100 !important;
   background: rgba(2, 6, 14, .72);
   backdrop-filter: blur(8px) saturate(1.4);
   display: flex; align-items: center; justify-content: center;
   padding: 20px;
+  pointer-events: auto;
   animation: v2FadeIn .18s ease both;
 }
 .v2-gvnn-card {
@@ -3185,6 +3257,38 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   filter: brightness(1.1);
   box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 48%, transparent);
 }
+[data-theme="light"] .v2-gvnn-backdrop {
+  background: rgba(15, 23, 42, .45);
+}
+[data-theme="light"] .v2-gvnn-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, .12);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .22), 0 4px 14px rgba(15, 23, 42, .08);
+}
+[data-theme="light"] .v2-gvnn-title { color: #0f172a; }
+[data-theme="light"] .v2-gvnn-sub { color: #475569; background: rgba(15, 23, 42, .04); }
+[data-theme="light"] .v2-gvnn-field label { color: #334155; }
+[data-theme="light"] .v2-gvnn-field input {
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, .18);
+}
+[data-theme="light"] .v2-gvnn-divider { background: rgba(15, 23, 42, .08); }
+[data-theme="light"] .v2-gvnn-btn.cancel {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, .12);
+  color: #334155;
+}
+[data-theme="light"] .v2-gvnn-btn.cancel:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+[data-theme="light"] .v2-gvnn-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.v2-gvnn-btn { touch-action: manipulation; }
     `;
     st.textContent += `
 /* Persistent tools and inline rule suggestions */
@@ -3841,9 +3945,14 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
     flex: 1 1 150px;
     min-width: 0;
   }
+  .v2-special-sign {
+    width: 42px;
+    flex: 0 0 42px;
+    touch-action: manipulation;
+  }
   .v2-special-pts {
-    width: 82px;
-    flex: 0 0 82px;
+    width: 72px;
+    flex: 0 0 72px;
   }
   .v2-ev-title {
     white-space: normal;
