@@ -373,6 +373,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
+      if (document.getElementById('v2-gvnn-dialog-backdrop')) return;
       if (!_isModalOpen()) return;
       e.stopImmediatePropagation();
       _discardAndClose();
