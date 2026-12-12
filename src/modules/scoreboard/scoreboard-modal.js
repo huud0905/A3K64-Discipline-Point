@@ -435,7 +435,7 @@
       const newLeft = rect.left + clamped;
       const newMid  = rect.mid - clamped;
       body.style.gridTemplateColumns =
-        `${newLeft}px ${V2_RESIZER_W}px ${newMid}px ${V2_RESIZER_W}px 1fr`;
+        `${newLeft}px ${V2_RESIZER_W}px ${newMid}px ${V2_RESIZER_W}px minmax(0, 1fr)`;
     });
 
     // Resizer 2: đổi width giữa Cột 2 (bảng kết quả) và Cột 3 (nội quy nhanh)
@@ -445,10 +445,10 @@
       const clamped = Math.min(deltaMax, Math.max(deltaMin, dx));
       const newMid = rect.mid + clamped;
       // Cột 1 giữ nguyên độ rộng hiện tại (đo lại phòng khi đã bị đổi
-      // trước đó bởi resizer 1); cột 3 = 1fr tự co giãn theo phần còn lại.
+      // trước đó bởi resizer 1); cột 3 = minmax(0, 1fr) tự co giãn theo phần còn lại.
       const curLeftW = leftEl.getBoundingClientRect().width;
       body.style.gridTemplateColumns =
-        `${curLeftW}px ${V2_RESIZER_W}px ${newMid}px ${V2_RESIZER_W}px 1fr`;
+        `${curLeftW}px ${V2_RESIZER_W}px ${newMid}px ${V2_RESIZER_W}px minmax(0, 1fr)`;
     });
   }
 
@@ -1318,6 +1318,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
 /* ── Modal shell — full viewport ─────────────────────────────── */
 .v2-modal {
   width: 100%;
+  max-width: 100%;
   height: 100%;
   max-height: 100%;
   border-radius: 0;
@@ -1325,7 +1326,8 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   border-top: 1px solid rgba(148, 163, 184, .10);
   background: var(--bg-modal);
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   overflow: hidden;
   animation: v2PopIn .22s cubic-bezier(.2, .9, .2, 1) both;
 }
@@ -1337,6 +1339,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
 .v2-header {
   display: flex; align-items: center; justify-content: space-between;
   gap: 16px; padding: 16px 20px;
+  min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box;
   background: linear-gradient(135deg, var(--bg-form) 0%, var(--bg-modal) 100%);
   border-bottom: 1px solid rgba(148,163,184,.1);
   flex-shrink: 0;
@@ -1421,7 +1424,8 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
 /* ── Body grid ───────────────────────────────────────────────── */
 .v2-body {
   display: grid;
-  grid-template-columns: 35% 5px 40% 5px 1fr;
+  grid-template-columns: minmax(0, 34%) 5px minmax(0, 36%) 5px minmax(0, 1fr);
+  width: 100%; max-width: 100%; min-width: 0;
   overflow: hidden; min-height: 0;
 }
 
@@ -1459,6 +1463,8 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
 /* ── Left panel ──────────────────────────────────────────────── */
 .v2-left {
   overflow-y: auto;
+  overflow-x: hidden;
+  min-width: 0; min-height: 0;
   padding: 18px 20px 20px 22px;
   display: flex; flex-direction: column; gap: 16px;
   border-right: 1px solid rgba(148,163,184,.08);
@@ -1469,13 +1475,17 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
 .v2-day-strip-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   margin-bottom: -6px;
+  flex-shrink: 0;
 }
 .v2-day-strip-hint { font-size: 10.5px; color: var(--text-muted); }
 
+/* flex-shrink: 0 bắt buộc — nếu không, trên màn hình thấp (1920x1080 @ 150% DPI)
+   flexbox sẽ bóp .v2-day-strip về 0px vì các .v2-section bên dưới không chịu co. */
 .v2-day-strip {
   display: flex; gap: 6px;
-  flex-wrap: nowrap; overflow-x: auto;
-  padding-bottom: 2px;
+  flex-wrap: wrap; align-items: center;
+  flex-shrink: 0; min-height: 40px;
+  padding: 2px 0;
 }
 
 .v2-day-tab {
@@ -1523,7 +1533,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
 .v2-matrix-empty { font-size: 12.5px; color: var(--text-dim); padding: 2px 0; }
 
 /* Section structure */
-.v2-section { display: flex; flex-direction: column; gap: 9px; }
+.v2-section { display: flex; flex-direction: column; gap: 9px; flex-shrink: 0; min-width: 0; }
 .v2-section-label {
   font-size: 15px; font-weight: 900;
   text-transform: uppercase; letter-spacing: .05em;
@@ -1769,8 +1779,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   overflow: hidden;
   background: var(--bg-deep);
   border-left: 1px solid rgba(148,163,184,.07);
-  /* Chiều rộng cố định — phần còn lại cho left */
-  min-width: 0;
+  min-width: 0; max-width: 100%;
 }
 
 /* Rules sidebar — chiếm trọn cột phải (không còn chia sẻ với review list) */
@@ -1905,7 +1914,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   padding: 18px 18px 20px 18px;
   border-right: 1px solid rgba(148,163,184,.08);
   background: var(--bg-form);
-  overflow: hidden; min-height: 0;
+  overflow: hidden; min-height: 0; min-width: 0; max-width: 100%;
 }
 .v2-history-head {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -2067,6 +2076,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   border-top: 1px solid rgba(148,163,184,.09);
   display: flex; align-items: center; justify-content: space-between;
   gap: 14px;
+  min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box;
   flex-shrink: 0;
 }
 .v2-footer-left {
@@ -2143,10 +2153,47 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   animation: v2ItemFlash .55s ease both;
 }
 
-/* ── Responsive: tablet (901px–1024px) — vẫn giữ layout 3 cột nhưng bớt
-   độ rộng cột 1 để cột giữa/phải không bị bóp quá chật ─────────────── */
-@media (min-width: 901px) and (max-width: 1100px) {
-  .v2-body { grid-template-columns: 30% 5px 38% 5px 1fr; }
+/* ── Compact desktop / Laptop 1920x1080 @ 150% DPI (~1280x500..700) ── */
+@media (min-width: 768px) and (max-width: 1366px), (min-width: 768px) and (max-height: 700px) {
+  .v2-header { padding: 10px 16px; gap: 10px; }
+  .v2-avatar { width: 36px; height: 36px; border-radius: 10px; font-size: 14px; }
+  .v2-header-name { font-size: 16px; }
+  .v2-header-meta { font-size: 11px; margin-top: 2px; }
+  .v2-header-right { gap: 10px; }
+  .v2-score-chip, .v2-score-status { height: 28px; padding: 0 9px; font-size: 12.5px; border-radius: 8px; }
+  .v2-close-btn { width: 34px; height: 34px; border-radius: 10px; }
+
+  .v2-left { padding: 12px 14px 14px; gap: 10px; }
+  .v2-day-strip-head { margin-bottom: -4px; }
+  .v2-day-strip { gap: 5px; min-height: 36px; }
+  .v2-day-tab { height: 34px; min-width: 42px; padding: 0 10px; font-size: 13px; }
+  .v2-day-tab--all { min-width: 56px; }
+  .v2-day-label { font-size: 13px; }
+  .v2-section { gap: 7px; }
+  .v2-section-label { font-size: 13px; }
+  .v2-rule-section, .v2-special-section, .v2-bulk-section { padding: 10px 12px; border-radius: 13px; }
+  .v2-rule-search-input, .v2-add-btn { height: 38px; font-size: 14px; }
+  .v2-special-title, .v2-special-pts, .v2-special-add-btn { height: 34px; font-size: 13.5px; }
+  .v2-select, .v2-count-wrap, .v2-bulk-note { height: 32px; font-size: 13px; }
+
+  .v2-middle { padding: 12px 14px 14px; gap: 8px; }
+  .v2-history-title { font-size: 13.5px; }
+  .v2-history-badge { font-size: 11px; padding: 2px 7px; }
+
+  .v2-rules-sidebar { padding: 10px 12px; }
+  .v2-rules-label { font-size: 13.5px; margin-bottom: 6px; }
+  .v2-rules-grid { gap: 5px; }
+  .v2-rule-card { padding: 6px 8px; min-height: 36px; border-radius: 8px; }
+  .v2-rule-card span { font-size: 12.5px; line-height: 1.25; }
+  .v2-rule-card strong { font-size: 13px; }
+
+  .v2-footer { padding: 8px 16px; }
+  .v2-save-btn { height: 38px; min-width: 132px; padding: 0 18px; font-size: 14px; }
+}
+
+/* ── Responsive: tablet / cửa sổ hẹp (768px–1100px) — vẫn giữ 3 cột ─── */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .v2-body { grid-template-columns: minmax(0, 32%) 5px minmax(0, 36%) 5px minmax(0, 1fr); }
 }
 
 /* ═══════════════════════════════════════════════════════════════════
@@ -2174,7 +2221,7 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   }
   .v2-modal { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
   .v2-header, .v2-mobtabs, .v2-body, .v2-footer { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
-  .v2-day-strip { width: 100%; max-width: 100%; min-width: 0; height: auto; min-height: 40px; padding: 2px 0; -webkit-overflow-scrolling: touch; touch-action: pan-x; scrollbar-width: none; }
+  .v2-day-strip { width: 100%; max-width: 100%; min-width: 0; height: auto; min-height: 40px; flex-shrink: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 2px 0; -webkit-overflow-scrolling: touch; touch-action: pan-x; scrollbar-width: none; }
   .v2-day-strip::-webkit-scrollbar { display: none; }
   .v2-body { overflow-x: hidden; touch-action: pan-y; overscroll-behavior: contain; }
   .v2-footer { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
@@ -2277,11 +2324,13 @@ body:has(#v2-backdrop) #a3-post-audit-root { display: none !important; }
   .v2-day-tab { height: 38px; min-width: 48px; padding: 0 11px; font-size: 13px; }
 
   /* Nội quy nhanh: 2 cột thay vì 3 — chip đủ to để bấm chính xác */
-  .v2-rules-sidebar { padding: 0 14px 4px; background: transparent; }
+  .v2-rules-sidebar { padding: 0 14px 4px; background: transparent; height: auto; overflow: visible; flex: none; }
   .v2-rules-label { font-size: 12.5px; margin-bottom: 6px; }
   .v2-rules-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+    flex: none;
+    height: auto;
     overflow: visible;
   }
   .v2-rule-card { min-height: 48px; padding: 10px 12px; border-radius: 12px; }
