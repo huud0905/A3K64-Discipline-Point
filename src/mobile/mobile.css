@@ -178,13 +178,18 @@ body, button, input, select, textarea {
     background: #050914;
     opacity: 0;
     pointer-events: none;
-    transition: opacity .22s ease;
+    /* Trang ẩn phải ẩn hẳn: chỉ opacity/pointer-events thì iframe của nó vẫn
+       nằm chồng lên trang đang xem, iOS có thể để nó nhận cú chạm, cú vuốt. */
+    visibility: hidden;
+    transition: opacity .22s ease, visibility 0s linear .22s;
   }
   .win-root.theme-light .mob-page { background: #f1f5f9; }
 
   .mob-page.active {
     opacity: 1;
     pointer-events: auto;
+    visibility: visible;
+    transition: opacity .22s ease;
   }
 
   /* ─────────────────────────────────────────────

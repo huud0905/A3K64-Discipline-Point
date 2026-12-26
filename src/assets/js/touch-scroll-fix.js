@@ -45,9 +45,9 @@
     } else {
       el.style.touchAction = 'pan-y';
     }
-    if (!el.style.overscrollBehavior) {
-      el.style.overscrollBehavior = 'contain';
-    }
+    // KHÔNG gắn overscroll-behavior ở đây: khung bảng chỉ cuộn ngang cũng là
+    // "vùng cuộn", gắn 'contain' vào đó thì vuốt dọc bị chặn, không truyền ra
+    // trang. Khung nào cần thì tự khai báo trong CSS.
   }
 
   function initKnownContainers() {
