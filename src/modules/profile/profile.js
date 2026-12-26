@@ -110,9 +110,15 @@ function realWeeks() {
   return [...new Set([...from, ...fromEvs])].sort((a, b) => a - b);
 }
 
+/* Tuần mặc định khi mở hồ sơ — cùng quy tắc với pickLatestWeek() ở scoreboard.js:
+   tuần lớn nhất đang chấm được, rồi tuần lớn nhất đã bắt đầu, cuối cùng mới tới tuần cuối. */
 function latestWeek() {
   const w = realWeeks();
-  return w[w.length - 1] || 1;
+  const settings = new Map((DATA.weekSettings || []).map(s => [Number(s.week), s]));
+  const newestFirst = [...w].reverse();
+  return newestFirst.find(n => settings.get(n)?.editable)
+    || newestFirst.find(n => { const s = settings.get(n); return !s || !s.start || !s.today || s.today >= s.start; })
+    || w[w.length - 1] || 1;
 }
 
 function alphabetStudents(arr) {
@@ -207,6 +213,7 @@ async function loadData(forceFresh) {
       students: source.students,
       events: Array.isArray(source.events) ? source.events : [],
       weeks: source.weeks?.length ? source.weeks : [1],
+      weekSettings: Array.isArray(source.weekSettings) ? source.weekSettings : [],
       baseScore: source.baseScore != null && source.baseScore !== '' && Number.isFinite(Number(source.baseScore))
         ? Number(source.baseScore) : 50,
       canViewSensitiveHistory: source.canViewSensitiveHistory === true,      source: 'gas'
@@ -237,18 +244,6 @@ async function loadData(forceFresh) {
   DATA = { students: [], events: [], weeks: [], source: 'error' };
   return true;
 }
-
-/* ── Mock students (fallback) ── */
-function initials(name) {
-  const p = name.trim().split(/\s+/);
-  return (p[p.length - 1]?.[0] || name[0] || '?').toUpperCase();
-}
-const MOCK_STUDENTS = [
-  { id: 's01', name: 'Nguyễn Thị Hằng', group: 1 },
-  { id: 's02', name: 'Nguyễn Minh Thiện', group: 1 },
-  { id: 's03', name: 'Nguyễn Ngọc Hiếu', group: 3 },
-  { id: 's04', name: 'Đinh Mạnh Hữu', group: 3, role: 'Lớp trưởng' },
-].map(s => ({ ...s, avatarInitial: initials(s.name) }));
 
 /* ── Tab state ── */
 let tabs = [];       // { key, kind:'student'|'new', id?, name?, title }
@@ -316,8 +311,16 @@ function currentUserStudent() {
 
   return null;
 }
+/* Ngăn nội dung của 1 tab trong #main (nút tab ở thanh bên cũng mang data-tabkey). */
+function paneFor(key) {
+  return document.querySelector(`#main [data-tabkey="${escapeAttr(key)}"]`);
+}
+
+// Yêu cầu mở hồ sơ đến lúc dữ liệu chưa tải xong (vd vừa mở Profile từ Bảng điểm).
+let pendingOpen = null;
+
 function openStudent(id, week) {
-  if (DATA.source === 'loading' || !DATA.students.length) return;
+  if (DATA.source === 'loading' || !DATA.students.length) { pendingOpen = { id, week }; return; }
   const s = id ? DATA.students.find(x => x.id === id) : currentUserStudent();
   if (!s) return;
   const targetWeek = week || latestWeek();
@@ -345,8 +348,7 @@ function openStudent(id, week) {
   tabFilters[tab.key] = 'all';
 
   if (active?.kind === 'new') {
-    const oldPane = document.querySelector(`[data-tabkey="${active.key}"]`);
-    if (oldPane) oldPane.remove();
+    paneFor(active.key)?.remove();
     tabs = tabs.map(t => t.key === active.key ? tab : t);
   } else {
     tabs.push(tab);
@@ -371,8 +373,7 @@ function closeTab(key) {
   const idx = tabs.findIndex(t => t.key === key);
   if (idx < 0) return;
   tabs = tabs.filter(t => t.key !== key);
-  const pane = document.querySelector(`[data-tabkey="${key}"]`);
-  if (pane) pane.remove();
+  paneFor(key)?.remove();
   delete tabWeeks[key];
   delete tabFilters[key];
 
@@ -471,7 +472,9 @@ function buildProfilePage(tab) {
 
   const isMobile = window.innerWidth <= 600;
   const chartWeekCount = isMobile ? 4 : 9;
-  const tableWeeks = weeks.slice(-chartWeekCount);
+  // Biểu đồ kết thúc ở tuần hiện tại (hoặc tuần đang xem nếu muộn hơn), không vẽ các tuần tạo sẵn cho tương lai.
+  const chartEnd = weeks.indexOf(Math.max(latestWeek(), activeWeek)) + 1 || weeks.length;
+  const tableWeeks = weeks.slice(Math.max(0, chartEnd - chartWeekCount), chartEnd);
   const weekRows = tableWeeks.map(w => {
     const sums = summarize(DATA.students, DATA.events, w);
     const cur = sums.find(s => s.id === student.id);
@@ -1039,8 +1042,7 @@ function handleCtx(action, key) {
     const removed = tabs.slice(idx + 1);
     tabs = tabs.slice(0, idx + 1);
     removed.forEach(t => {
-      const pane = document.querySelector(`[data-tabkey="${t.key}"]`);
-      if (pane) pane.remove();
+      paneFor(t.key)?.remove();
       delete tabWeeks[t.key];
       delete tabFilters[t.key];
     });
@@ -1156,6 +1158,7 @@ async function refreshData() {
   tabs = tabs.map(t => t.kind === 'student' ? { ...t, title: studentTitle(t.id) } : t);
   if (main) main.innerHTML = '';
   syncTabs();
+  if (pendingOpen) { const { id, week } = pendingOpen; pendingOpen = null; openStudent(id, week); }
 }
 
 /* ── Boot ── */
@@ -1217,7 +1220,11 @@ applyTheme();
   const u = getUser();
   const isManager = ['gvcn', 'admin', 'lop_truong', 'to_truong', 'scorer', 'superadmin'].includes(String(u?.role || '').toLowerCase());
 
-  if (urlStudentId) {
+  if (pendingOpen) {
+    const { id, week } = pendingOpen;
+    pendingOpen = null;
+    openStudent(id, week);
+  } else if (urlStudentId) {
     openStudent(urlStudentId, latestWeek());
   } else if (DATA.source === 'gas' && tabs.length && tabs[0].kind === 'new') {
     if (curStudent) {
@@ -1231,6 +1238,6 @@ applyTheme();
   const main = document.getElementById('main');
   if (main) main.innerHTML = '';
   syncTabs();
-  if (DATA.source === 'gas' && !urlStudentId && !curStudent && !isManager && main) {
+  if (DATA.source === 'gas' && !urlStudentId && !curStudent && !isManager && main && !tabs.some(t => t.kind === 'student')) {
     main.innerHTML = '<div class="p-empty">Tài khoản chưa liên kết hồ sơ học sinh</div>';
   }})();

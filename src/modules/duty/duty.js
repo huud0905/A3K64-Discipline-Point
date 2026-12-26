@@ -395,6 +395,8 @@ function dutyRenderRoot() {
   if (!root) { console.error('[duty] #duty-root không tìm thấy'); return; }
   const debtCount = (Duty.debts || []).filter(d => (d.owedSlots||0) > 0).length;
   const debtBadge = debtCount > 0 ? `<span class="da-tab-badge">${debtCount}</span>` : '';
+  const canEdit = dutyCanEdit();
+  if (!canEdit && Duty.activeTab === 'create') { Duty.activeTab = 'today'; Duty.wizardOpen = false; Duty.wizardDraft = null; }
   root.innerHTML = `
     <div class="da-app">
       <div class="da-header">
@@ -414,8 +416,8 @@ function dutyRenderRoot() {
       <div class="da-tabs">
         <button class="da-tab ${Duty.activeTab==='today'  ? 'active':''}" data-tab="today">Hôm nay</button>
         <button class="da-tab ${Duty.activeTab==='week'   ? 'active':''}" data-tab="week">Tuần này</button>
-        <button class="da-tab ${Duty.activeTab==='create' ? 'active':''}" data-tab="create">Tạo lịch trực</button>
-        <button class="da-tab ${Duty.activeTab==='manage' ? 'active':''}" data-tab="manage">Quản lý${debtBadge}</button>
+        ${canEdit ? `<button class="da-tab ${Duty.activeTab==='create' ? 'active':''}" data-tab="create">Tạo lịch trực</button>` : ''}
+        <button class="da-tab ${Duty.activeTab==='manage' ? 'active':''}" data-tab="manage">${canEdit ? 'Quản lý' : 'Sổ nợ'}${debtBadge}</button>
         <button class="da-tab ${Duty.activeTab==='report' ? 'active':''}" data-tab="report">Báo cáo</button>
       </div>
       <div class="da-body" id="da-body"></div>

@@ -143,65 +143,23 @@ function normalizeRoom(raw) {
   };
 }
 
-/* ---------- Bảng mapping: tên ngắn (seat_name) → họ tên đầy đủ ---------- *
- * Hardcode 1:1 — không cần cột seat_name trong ACCOUNTS, không cần so khớp  *
- * đuôi tên. Mọi chỗ hiển thị tên đều qua seatFullName(name).                */
-const SEAT_FULL_NAME = {
-  'A Đạt':      'Phan Anh Đạt',
-  'Bảo':        'Lê Hoàng Đức Bảo',
-  'C Trường':   'Nguyễn Lê Công Trường',
-  'D Hiếu':     'Dương Trung Hiếu',
-  'Duy':        'Nguyễn Văn Khánh Duy',
-  'Đ Minh':     'Phạm Đăng Minh',
-  'Đan':        'Nguyễn Bùi Linh Đan',
-  'Đức':        'Nguyễn Minh Đức',
-  'Đức An':     'Nguyễn Bá Đức An',
-  'Đức Anh':    'Lương Hoàng Đức Anh',
-  'Đức Nam':    'Nguyễn Đức Nam',
-  'H Giang':    'Phan Thị Hương Giang',
-  'H Nhi':      'Nguyễn Lê Hải Nhi',
-  'Hà Linh':    'Nguyễn Hà Linh',
-  'Hà Tâm':    'Hà Minh Tâm',
-  'Hằng':       'Nguyễn Thị Hằng',
-  'Hiền Linh':  'Lê Hiền Linh',
-  'Hoàng Linh': 'Nguyễn Hoàng Linh',
-  'Hữu':        'Đinh Mạnh Hữu',
-  'Huy Đạt':   'Nguyễn Huy Thành Đạt',
-  'K Linh':     'Nguyễn Khánh Linh',
-  'K Ngân':    'Nguyễn Thị Kim Ngân',
-  'Khánh':      'Nguyễn Ngọc Nam Khánh',
-  'Lê Mạnh':   'Nguyễn Lê Đức Mạnh',
-  'Lộc':        'Mai Thanh Lộc',
-  'Mạnh':       'Thái Đức Mạnh',
-  'N Hiếu':    'Nguyễn Ngọc Hiếu',
-  'N Minh':    'Hoàng Nguyễn Nhật Minh',
-  'Na':         'Vi Kim Na',
-  'Nhân':       'Nguyễn Trọng Nhân',
-  'Như':        'Lê Hoàng Gia Như',
-  'Q Nhi':     'Nguyễn Quỳnh Nhi',
-  'Quân':       'Nguyễn Bảo Quân',
-  'Sang':       'Phạm Tiến Sang',
-  'Sáng':       'Phạm Minh Sáng',
-  'T Tâm':     'Phạm Thanh Tâm',
-  'Tài':        'Lê Văn Tấn Tài',
-  'Thành':      'Trần Văn Thành',
-  'Thành Đạt': 'Nguyễn Thành Đạt',
-  'Thắm':       'Nguyễn Thị Hồng Thắm',
-  'Thắng':      'Nguyễn Chiến Thắng',
-  'Thiện':      'Nguyễn Minh Thiện',
-  'Thơ':        'Lê Thị Anh Thơ',
-  'Thục Anh':  'Lê Thục Anh',
-  'Thuỷ':       'Thái Thị Thuỳ',
-  'Tiến':       'Đặng Lê Tiến',
-  'Tinh':       'Nguyễn Văn Quang Tinh',
-  'Trang':      'Nguyễn Thị Thu Trang',
-  'Trí':        'Nguyễn Minh Trí',
-  'Trung':      'Nguyễn Hữu Trung',
-  'Tuấn':       'Nguyễn Văn Tuấn',
-  'V Trường':  'Võ Văn Trường',
-  'Việt An':   'Ngô Việt An',
-  'Y Nhi':     'Nguyễn Thị Yến Nhi',
-};
+/* ---------- Danh sách lớp: lấy từ database, KHÔNG ghi cứng tên trong mã ---------- *
+ * Sơ đồ lưu TÊN NGẮN (vd "X Tên"). Họ tên đầy đủ tải từ action getStudents
+ * (phải đăng nhập) rồi tự khớp với tên ngắn đang có trong sơ đồ.             */
+const SEAT_ROSTER_KEY = 'a3k64-seating-roster-v1';
+const SEAT_FULL_NAME = {};        // tên ngắn → họ tên đầy đủ
+const SEAT_STUDENTS = [];         // mỗi học sinh đúng 1 tên ngắn, sắp theo tiếng Việt
+let seatRoster = [];              // họ tên đầy đủ của cả lớp
+const seatSeenNames = new Set();  // mọi tên ngắn từng thấy trong các sơ đồ
+let seatRosterSig = '';
+try {
+  const saved = JSON.parse(localStorage.getItem(SEAT_ROSTER_KEY) || 'null');
+  if (Array.isArray(saved?.roster)) seatRoster = saved.roster;
+  (Array.isArray(saved?.seen) ? saved.seen : []).forEach(n => seatSeenNames.add(n));
+} catch (_) {}
+function writeSeatRoster() {
+  try { localStorage.setItem(SEAT_ROSTER_KEY, JSON.stringify({ roster: seatRoster, seen: [...seatSeenNames] })); } catch (_) {}
+}
 
 /** Trả họ tên đầy đủ từ tên ngắn. Fallback về chính tên ngắn nếu không tìm thấy. */
 function seatFullName(shortName) {
@@ -209,12 +167,90 @@ function seatFullName(shortName) {
   return SEAT_FULL_NAME[s] || s;
 }
 
-/* Danh sách học sinh duy nhất, sort theo tiếng Việt — lấy từ danh sách lớp
- * (SEAT_FULL_NAME) chứ KHÔNG lấy từ SEAT_DEFAULT (lưới trống mặc định, chờ
- * tải dữ liệu thật từ backend). Trước đây lấy nhầm từ SEAT_DEFAULT nên danh
- * sách này luôn rỗng — kéo học sinh ra khỏi ghế để "bỏ xếp chỗ" bị mất tên
- * luôn vì sidebar không còn nơi nào để hiện lại tên đó. */
-const SEAT_STUDENTS = Object.keys(SEAT_FULL_NAME).sort((a, b) => a.localeCompare(b, 'vi'));
+function seatFold(v) { return String(v || '').normalize('NFC').toLowerCase().trim(); }
+function seatTokens(v, fold = seatFold) { return fold(v).split(/\s+/).filter(Boolean); }
+
+/* Những họ tên có thể ứng với một tên ngắn. So có dấu trước (để phân biệt 2 tên
+ * chỉ khác dấu), không thấy ai mới bỏ dấu. */
+function seatNameCandidates(shortName, roster) {
+  for (const fold of [seatFold, seatNorm]) {
+    const want = seatTokens(shortName, fold);
+    if (!want.length) return [];
+    const hits = roster.filter(full => {
+      const t = seatTokens(full, fold);
+      if (t.join(' ') === want.join(' ')) return true;
+      if (t[t.length - 1] !== want[want.length - 1]) return false;
+      if (want.length === 1) return true;
+      if (want.length === 2) {   // "A Tên" (chữ cái đầu) hoặc "Đệm Tên"
+        const hint = want[0], rest = t.slice(0, -1);
+        return hint.length === 1 ? rest.some(w => w[0] === hint) : rest.includes(hint);
+      }
+      return t.slice(-want.length).join(' ') === want.join(' ');
+    });
+    if (hits.length) return hits;
+  }
+  return [];
+}
+
+/* Gán tên ngắn cho học sinh: tên ít khả năng nhất gán trước; còn trùng thì chọn
+ * người có họ tên ngắn hơn (người kia thường đã có tên gọi riêng). */
+function seatMatchNames(names, byFull) {
+  let pending = names.map(n => ({ n, all: seatNameCandidates(n, seatRoster) }));
+  for (;;) {
+    pending.forEach(x => { x.free = x.all.filter(f => !byFull.has(f)); });
+    pending = pending.filter(x => x.free.length);
+    if (!pending.length) return;
+    pending.sort((a, b) => a.free.length - b.free.length
+      || seatTokens(b.n).length - seatTokens(a.n).length
+      || a.n.localeCompare(b.n, 'vi'));
+    const next = pending.shift();
+    byFull.set([...next.free].sort((a, b) => seatTokens(a).length - seatTokens(b).length)[0], next.n);
+  }
+}
+
+/* Dựng lại SEAT_FULL_NAME / SEAT_STUDENTS theo sơ đồ đang hiển thị. */
+function syncSeatRoster(state) {
+  const placed = [...new Set([...state.left.flat(), ...state.right.flat()]
+    .map(n => String(n || '').trim()).filter(Boolean))];
+  const seenBefore = seatSeenNames.size;
+  placed.forEach(n => seatSeenNames.add(n));
+  if (seatSeenNames.size !== seenBefore) writeSeatRoster();
+
+  const sig = JSON.stringify([placed, seatSeenNames.size, seatRoster]);
+  if (sig === seatRosterSig) return;
+  seatRosterSig = sig;
+
+  const byFull = new Map();
+  seatMatchNames(placed, byFull);
+  seatMatchNames([...seatSeenNames].filter(n => !placed.includes(n)), byFull);
+  // Học sinh chưa có tên gọi: dùng dạng ngắn nhất mà vẫn chỉ đúng một người.
+  seatRoster.forEach(full => {
+    if (byFull.has(full)) return;
+    const t = full.split(/\s+/);
+    const given = t[t.length - 1], mid = t[t.length - 2];
+    const used = new Set(byFull.values());
+    const options = [given, mid && `${mid[0]} ${given}`, mid && `${mid} ${given}`];
+    byFull.set(full, options.find(o => o && !used.has(o) && seatNameCandidates(o, seatRoster).length === 1) || full);
+  });
+
+  Object.keys(SEAT_FULL_NAME).forEach(k => delete SEAT_FULL_NAME[k]);
+  byFull.forEach((short, full) => { SEAT_FULL_NAME[short] = full; });
+  // Chưa tải được danh sách lớp thì vẫn giữ các tên đã biết, để bỏ xếp chỗ không bị mất tên.
+  const names = seatRoster.length ? [...byFull.values()] : [...seatSeenNames];
+  SEAT_STUDENTS.splice(0, SEAT_STUDENTS.length, ...names.sort((a, b) => a.localeCompare(b, 'vi')));
+}
+
+async function loadSeatRoster() {
+  const json = await fetchFromGas({ action: 'getStudents' });
+  const count = new Map();
+  const names = (Array.isArray(json?.data) ? json.data : [])
+    .map(s => String(s.full_name || s.name || '').trim().replace(/\s+/g, ' '))
+    .filter(Boolean)
+    .map(n => { const k = (count.get(n) || 0) + 1; count.set(n, k); return k > 1 ? `${n} ${k}` : n; });
+  if (!names.length) return;
+  seatRoster = names;
+  writeSeatRoster();
+}
 
 /* ---------- Pure helpers ---------- */
 function seatNorm(v) {
@@ -778,6 +814,7 @@ function render() {
   const root = document.getElementById('seating-root');
   if (!root) return;
 
+  syncSeatRoster(seatState);
   const editable = canEditSeating();
   const status = publishConfig.status || 'private';
   const previewStudents = publishConfig.previewStudents || publishConfig.preview_students || '';
@@ -1018,6 +1055,7 @@ function toggleEditMode() {
 function refreshSidebarList() {
   const listEl = document.querySelector('.seat-student-list');
   if (!listEl) return;
+  syncSeatRoster(seatState);
   const q2 = seatNorm(query);
   const editable2 = canEditSeating();
   const unassigned = SEAT_STUDENTS.filter(n => !findSeat(seatState, n));
@@ -3023,6 +3061,9 @@ async function boot() {
 
   if (!gasUrl) { dataSource = 'local'; return; }
 
+  // Tải danh sách lớp song song, không chặn việc hiện sơ đồ.
+  loadSeatRoster().then(() => render()).catch(() => {});
+
   try {
     // ── Bước 2: Fetch danh sách sơ đồ (nhẹ, chỉ metadata) ──────────────────
     const charts = await gasListCharts();
@@ -3529,7 +3570,7 @@ async function aiParseSeatingConstraints(promptText) {
   const normState = safeCloneSeatState(seatState);
   const curLeft = serializeSide(normState.left, 'L');
   const curRight = serializeSide(normState.right, 'R');
-  const sys = 'Bạn là bộ phân tích yêu cầu xếp chỗ ngồi lớp học. Chỉ trả về đúng 1 JSON object hợp lệ (không markdown) theo schema: {"summary":string,"frontRow":string[],"placeAt":[{"student":string,"atStudent":string}],"sitTogether":string[][],"keepApart":string[][],"spreadGroups":string[][],"separateCurrentNeighbors":boolean}. Luôn dùng đúng tên ngắn trong danh sách lớp (ví dụ Phan Đạt -> "A Đạt", Võ Trường -> "V Trường", Ngọc Hiếu -> "N Hiếu", Yến Nhi -> "Y Nhi", Nhật Minh -> "N Minh", Giang -> "H Giang", Ngân -> "K Ngân", Thuỳ -> "Thuỷ"). Đặt separateCurrentNeighbors=true nếu yêu cầu muốn tách mấy bạn hay nói chuyện/tách nhóm đang ngồi gần nhau hiện tại. Lưu ý: r6 là bàn đầu gần Bảng/Bàn GV, r0 là cuối lớp.';
+  const sys = 'Bạn là bộ phân tích yêu cầu xếp chỗ ngồi lớp học. Chỉ trả về đúng 1 JSON object hợp lệ (không markdown) theo schema: {"summary":string,"frontRow":string[],"placeAt":[{"student":string,"atStudent":string}],"sitTogether":string[][],"keepApart":string[][],"spreadGroups":string[][],"separateCurrentNeighbors":boolean}. Luôn dùng đúng tên ngắn trong danh sách lớp: mỗi mục có dạng "tên ngắn (họ tên đầy đủ)", người dùng có thể gọi bằng một phần họ tên. Đặt separateCurrentNeighbors=true nếu yêu cầu muốn tách mấy bạn hay nói chuyện/tách nhóm đang ngồi gần nhau hiện tại. Lưu ý: r6 là bàn đầu gần Bảng/Bàn GV, r0 là cuối lớp.';
   const usr = `DANH SÁCH LỚP (${SEAT_STUDENTS.length} HS): ${roster}\nSƠ ĐỒ HIỆN TẠI: ${curLeft}; ${curRight}\nYÊU CẦU: ${promptText}`;
 
   const res = await postToGas('aiCall', {

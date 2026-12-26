@@ -220,6 +220,8 @@
         if (remote?.students?.length) {
           writeScoreboardCache(remote);
           writeProfileCache(remote);
+          // Cho khung ngoài cập nhật số liệu trang chủ.
+          global.dispatchEvent(new CustomEvent('a3k64-scoreboard-data', { detail: remote }));
           // Tối ưu 6: Tận dụng quickScoreReasons từ payload Scoreboard để ghi Rules Cache,
           // loại bỏ hoàn toàn request getRules trùng lặp (giảm 1 HTTP roundtrip).
           if (Array.isArray(remote.quickScoreReasons) && remote.quickScoreReasons.length) {

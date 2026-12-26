@@ -35,7 +35,7 @@ button{font-family:inherit}
 .ad-tabs::-webkit-scrollbar{display:none}
 .ad-ind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:10px;background:linear-gradient(135deg,var(--ad-acc),color-mix(in srgb,var(--ad-acc) 60%,#7c3aed));box-shadow:0 8px 20px -6px color-mix(in srgb,var(--ad-acc) 80%,transparent);opacity:0}
 .ad-ind.ready{opacity:1;transition:transform .5s var(--ad-spring),width .5s var(--ad-spring)}
-.ad-tab{position:relative;z-index:1;overflow:hidden;display:flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ad-mute);padding:7px 13px;border-radius:10px;font:600 13px Inter,system-ui;cursor:pointer;white-space:nowrap;transition:color .25s}
+.ad-tab{position:relative;z-index:1;flex-shrink:0;overflow:hidden;display:flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ad-mute);padding:7px 13px;border-radius:10px;font:600 13px Inter,system-ui;cursor:pointer;white-space:nowrap;transition:color .25s}
 .ad-tab:hover{color:var(--ad-text)}
 .ad-tab .ad-ic{transition:transform .35s var(--ad-spring)}
 .ad-tab:hover .ad-ic{transform:scale(1.18) rotate(-6deg)}

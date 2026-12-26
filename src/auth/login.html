@@ -4,7 +4,7 @@
   <script>
     (function(){try{var raw=(localStorage.getItem('desktop-theme')||localStorage.getItem('a3k64-theme')||'dark').toLowerCase();var r=raw==='auto'?(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):(raw==='light'?'light':'dark');document.documentElement.setAttribute('data-theme',r);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();
   </script>
-  <script src="../assets/js/error-shield.js?v=20261124-audited"></script>
+  <script src="../assets/js/error-shield.js?v=20261226-audited"></script>
 
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
@@ -372,16 +372,6 @@ body{
 .btn-primary:active{transform:translateY(0)}
 .btn-primary:disabled{opacity:.6;transform:none;cursor:not-allowed}
 
-.divider{display:flex;align-items:center;gap:10px;margin:11px 0 2px;color:var(--muted-d);font-size:11px;flex-shrink:0}
-.divider::before,.divider::after{content:'';flex:1;height:1px;background:var(--line)}
-
-.btn-google{
-  width:100%;height:44px;margin-top:8px;border:1px solid var(--line);border-radius:12px;
-  font-weight:600;font-size:12.5px;font-family:inherit;cursor:pointer;color:var(--text);background:var(--panel-s);
-  display:flex;align-items:center;justify-content:center;gap:9px;
-  transition:border-color .15s,transform .15s;flex-shrink:0;
-}
-.btn-google:hover{border-color:var(--line-s);transform:translateY(-1px)}
 .g-icon{width:16px;height:16px;flex-shrink:0}
 
 .login-footer{
@@ -446,9 +436,9 @@ body{
 #acc-blue{background:#2f6fed}#acc-violet{background:#7c3aed}#acc-pink{background:#db2777}
 #acc-green{background:#059669}#acc-amber{background:#d97706}#acc-red{background:#dc2626}
 </style>
-<script src="../assets/js/config.js?v=20261124-audited"></script>
-<script src="../assets/js/class-config.js?v=20261124-audited"></script>
-<script src="../assets/js/session.js?v=20261124-audited"></script>
+<script src="../assets/js/config.js?v=20261226-audited"></script>
+<script src="../assets/js/class-config.js?v=20261226-audited"></script>
+<script src="../assets/js/session.js?v=20261226-audited"></script>
 <script>
 /* Đã có phiên (tab khác đang mở / đã "Ghi nhớ") → vào thẳng app, không bắt đăng nhập lại */
 A3K64Session.restore().then(function (u) { if (u) location.replace(A3K64Session.homeUrl()); });
@@ -534,7 +524,7 @@ A3K64Session.restore().then(function (u) { if (u) location.replace(A3K64Session.
     <!-- Stats strip -->
     <div class="stats-strip">
       <div class="stat-box">
-        <div class="stat-num" id="stat-students">45</div>
+        <div class="stat-num" id="stat-students">—</div>
         <div class="stat-lbl">Học sinh</div>
       </div>
       <div class="stat-box">
@@ -624,18 +614,6 @@ A3K64Session.restore().then(function (u) { if (u) location.replace(A3K64Session.
     <div id="login-error" class="error-msg"></div>
 
     <button class="btn-primary" id="btn-submit-login">Đăng nhập</button>
-
-    <div class="divider">HOẶC</div>
-
-    <button class="btn-google" id="btn-login-google" type="button">
-      <svg class="g-icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-        <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-        <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-        <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-      </svg>
-      Đăng nhập bằng Google
-    </button>
 
     <div class="login-footer">
       <a href="forgot-password.html" class="forgot-link">Quên mật khẩu?</a>
@@ -777,7 +755,7 @@ function getStatus(total){
  * Tính điểm 4 tổ từ mảng students + events + week hiện tại.
  * Logic khớp với getGroupStats() trong scoreboard.js.
  */
-function computeGroupStats(students, events, week) {
+function computeGroupStats(students, events, week, baseScore) {
   // Khớp với summarizeStudents() trong scoreboard.js:
   // e.week so sánh loose (GAS trả về có thể number hoặc string)
   // e.points là số âm/dương tổng hợp (KHÔNG dùng e.value + e.type)
@@ -786,7 +764,10 @@ function computeGroupStats(students, events, week) {
 
   const summaries = students.map(s => {
     const sEvts = weekEvents.filter(e => e.studentId === s.id);
-    const total  = sEvts.reduce((a, e) => a + (Number(e.points) || 0), 0);
+    // Mỗi học sinh có điểm gốc (mặc định 50), trừ khi dữ liệu cũ đã gửi sẵn dòng __SHEET_TOTAL__.
+    const hasExplicitBase = sEvts.some(e => String(e.note || '').includes('__SHEET_TOTAL__'));
+    const base   = hasExplicitBase ? 0 : (Number(baseScore) || 50);
+    const total  = sEvts.reduce((a, e) => a + (Number(e.points) || 0), base);
     return { ...s, total, status: getStatus(total) };
   });
 
@@ -889,8 +870,22 @@ function resolveLatestWeek(r) {
   const w1 = Array.isArray(r.weeks)       ? r.weeks.map(w=>Number(w.week??w))   : [];
   const w2 = (r.weekSettings||[]).map(w=>Number(w.week||w));
   const w3 = (r.events||[]).map(e=>Number(e.week));
-  const all = [...new Set([...w1,...w2,...w3])].filter(n=>n>0);
-  return all.length ? Math.max(...all) : 1;
+  const all = [...new Set([...w1,...w2,...w3])].filter(n=>n>0).sort((a,b)=>b-a);
+  // Cùng quy tắc pickLatestWeek() ở scoreboard.js — không nhảy sang tuần tạo sẵn cho tương lai.
+  const settings = new Map((r.weekSettings||[]).map(s=>[Number(s.week), s]));
+  return all.find(n=>settings.get(n)?.editable)
+    || all.find(n=>{ const s=settings.get(n); return !s || !s.start || !s.today || s.today>=s.start; })
+    || all[0] || 1;
+}
+
+/* Chưa đăng nhập và không có cache: ẩn các ô trống thay vì để khung chờ quay mãi. */
+function showNoScores() {
+  const grid = document.getElementById('groups-grid');
+  if (grid) grid.innerHTML = '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:12px;text-align:center;gap:8px"><span style="font-size:24px">📋</span><span>Điểm thi đua hiển thị sau khi đăng nhập.</span></div>';
+  const strip = document.getElementById('mob-score-strip');
+  if (strip) strip.style.display = 'none';
+  const week = document.getElementById('live-week-num');
+  if (week) week.textContent = '—';
 }
 
 /* ── Cache helpers: localStorage (persist) + sessionStorage (fast) ── */
@@ -915,11 +910,13 @@ function writeCache(remote) {
 function applyRemote(remote, note, statEvents, statGood, source) {
   if (!remote?.students?.length) return false;
   const week  = resolveLatestWeek(remote);
-  const stats = computeGroupStats(remote.students, remote.events||[], week);
+  const stats = computeGroupStats(remote.students, remote.events||[], week, remote.baseScore);
   renderGroupCards(stats, week);
   const wCount = (remote.events||[]).filter(e=>e.week==week).length;
   if (statEvents) statEvents.textContent = wCount;
   if (statGood)   statGood.textContent   = stats.reduce((a,g)=>a+g.good,0);
+  const statStudents = document.getElementById('stat-students');
+  if (statStudents) statStudents.textContent = remote.students.length;
   if (note) {
     if (source === 'live') {
       note.textContent = 'Dữ liệu mới nhất · ' + new Date().toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
@@ -947,8 +944,7 @@ async function loadGroupData() {
   const gasUrl = window.A3K64_CONFIG?.gasUrl;
   if (!gasUrl) {
     if (!hasCache) {
-      const grid = document.getElementById('groups-grid');
-      if (grid) grid.innerHTML = '<div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;height:100%;color:var(--muted);font-size:12px;text-align:center;gap:8px"><span style="font-size:24px">📋</span><span>Chưa cấu hình kết nối.<br>Điểm sẽ hiển thị sau khi đăng nhập.</span></div>';
+      showNoScores();
       if (note) note.textContent = 'Cần đăng nhập để xem điểm';
     }
     return;
@@ -974,8 +970,10 @@ async function loadGroupData() {
     writeCache(remote);
 
   } catch(err) {
-    if (!hasCache && note) note.textContent = 'Không tải được dữ liệu · đăng nhập để xem';
-    else if (note && !note.textContent.includes('phút')) note.textContent = 'Dữ liệu từ cache';
+    if (!hasCache) {
+      showNoScores();
+      if (note) note.textContent = 'Không tải được dữ liệu · đăng nhập để xem';
+    } else if (note && !note.textContent.includes('phút')) note.textContent = 'Dữ liệu từ cache';
   }
 }
 
@@ -1096,7 +1094,7 @@ document.getElementById('btn-submit-login').addEventListener('click', function(e
     });
 });
 </script>
-<script src="../assets/js/preload.js?v=20261124-audited"></script>
-<script src="../assets/js/disable-context-menu.js?v=20261124-audited"></script>
+<script src="../assets/js/preload.js?v=20261226-audited"></script>
+<script src="../assets/js/disable-context-menu.js?v=20261226-audited"></script>
 </body>
 </html>

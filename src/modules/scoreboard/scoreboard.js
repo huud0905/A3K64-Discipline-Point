@@ -173,10 +173,10 @@ function readSavedUserName() {
    3. DỮ LIỆU MẪU (mirrors mockScoreData.ts)
 */
 const mockStudents = [
-  { id:'s01', name:'Nguyễn Thị Hằng',  group:1 },
-  { id:'s02', name:'Nguyễn Minh Thiện', group:1 },
-  { id:'s03', name:'Nguyễn Ngọc Hiếu',  group:3 },
-  { id:'s04', name:'Đinh Mạnh Hữu',     group:3, role:'Lớp trưởng' },
+  { id:'s01', name:'Học sinh Mẫu A', group:1 },
+  { id:'s02', name:'Học sinh Mẫu B', group:1 },
+  { id:'s03', name:'Học sinh Mẫu C', group:3 },
+  { id:'s04', name:'Học sinh Mẫu D', group:3, role:'Lớp trưởng' },
 ].map(s => ({ ...s, avatarInitial: lastNameInitial(s.name) }));
 
 const mockScoreEvents = [];
@@ -3293,7 +3293,14 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-function openProfile(id) { window.dispatchEvent(new CustomEvent('a3k64-open-profile',{detail:{studentId:id}})); }
+function openProfile(id) {
+  // Nhờ khung ngoài (máy tính hoặc điện thoại) mở app Profile; nếu trang này được mở riêng thì hiện bảng điểm cá nhân.
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: 'a3k64-open-profile', studentId: id, week: state.week }, window.location.origin);
+  } else {
+    openStudent(id);
+  }
+}
 
 function openStudent(studentId) {
   if (!cachedRules) {

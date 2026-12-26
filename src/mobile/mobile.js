@@ -6,6 +6,10 @@
 
 const MOB_BREAKPOINT = 768;
 
+// Báo cho desktop.js (nạp trước) biết đang chạy khung điện thoại: bộ định tuyến
+// hash và cầu nối Profile của bản máy tính không được xử lý thay.
+window.A3_MOBILE_SHELL = true;
+
 /* ── Fix chiều cao viewport thật trên iOS Safari ──
    `100dvh`/`100vh` trên Safari (đặc biệt bản cũ, hoặc lúc thanh địa chỉ
    đang co/giãn) tính sai so với vùng nhìn thấy thực tế → các khối cha
@@ -39,14 +43,14 @@ function isMobileDeviceUA() {
 /* App key → iframe src mapping */
 function mobIframeSrc(appKey) {
   const map = {
-    dashboard: '../modules/scoreboard/scoreboard-window.html?v=20261124-audited',
-    settings:  '../modules/settings/settings-window.html?v=20261124-audited',
-    students:  '../modules/seating/seating-window.html?v=20261124-audited',
-    profile:   '../modules/profile/profile-window.html?v=20261124-audited',
-    duty:      '../modules/duty/duty-window.html?v=20261124-audited',
-    summary:   '../modules/summary/summary-window.html?v=20261124-audited',
-    chat:      '../modules/chat/chat-window.html?v=20261124-audited',
-    admin:     '../modules/admin/admin-window.html?v=20261124-audited',
+    dashboard: '../modules/scoreboard/scoreboard-window.html?v=20261226-audited',
+    settings:  '../modules/settings/settings-window.html?v=20261226-audited',
+    students:  '../modules/seating/seating-window.html?v=20261226-audited',
+    profile:   '../modules/profile/profile-window.html?v=20261226-audited',
+    duty:      '../modules/duty/duty-window.html?v=20261226-audited',
+    summary:   '../modules/summary/summary-window.html?v=20261226-audited',
+    chat:      '../modules/chat/chat-window.html?v=20261226-audited',
+    admin:     '../modules/admin/admin-window.html?v=20261226-audited',
   };
   return map[appKey] || null;
 }
@@ -137,7 +141,10 @@ function mobRetryIframe(appKey) {
   loader.classList.remove('hidden');
   loader.innerHTML = '<div class="mob-spinner"></div>';
   mobStartIframeTimer(appKey);
-  frame.src = frame.src;
+  loader.classList.remove('is-error');
+  // replace() để việc tải lại không chèn thêm một mục vào lịch sử của nút Back.
+  try { frame.contentWindow.location.replace(frame.getAttribute('src')); }
+  catch { frame.src = frame.getAttribute('src'); }
 }
 
 function mobUpdateOfflineBanner() {
@@ -185,7 +192,7 @@ function mobBuildTopbar() {
         <span class="mob-topbar-title" data-class-name>${window.CLASS_NAME || ''}</span>
       </div>
       <div class="mob-topbar-right">
-        <button class="mob-topbar-btn" title="Thông báo" onclick="event.preventDefault(); mobOpenApp('dashboard')">
+        <button class="mob-topbar-btn" id="notif-bell-btn" title="Thông báo" aria-label="Thông báo" onclick="event.preventDefault(); toggleNotifPanel()">
           <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         </button>
         <button class="mob-avatar-btn" title="Menu" onclick="event.preventDefault(); mobToggleDrawer()">
@@ -222,9 +229,9 @@ function mobBuildHome() {
           </div>        </div>
 
         <div class="mob-stats">
-          ${QUICK_STATS.map(s => `
+          ${QUICK_STATS.map((s, i) => `
             <div class="mob-stat">
-              <div class="mob-stat-val">${s.value}</div>
+              <div class="mob-stat-val" data-quick-stat="${i}">${s.value}</div>
               <div class="mob-stat-label">${s.label}</div>
             </div>
           `).join('')}
@@ -339,16 +346,16 @@ function mobBuildDrawer() {
             </button>`;
         }).join('')}
       </nav>
+      <!-- P1-40: Nút đóng các app đang mở (trừ home & tab-bar) -->
+      <div class="mob-drawer-app-manager" id="mob-drawer-app-manager" style="display:none;">
+        <div class="mob-drawer-section-title">Ứng dụng đang mở</div>
+        <div class="mob-drawer-app-list" id="mob-drawer-app-list"></div>
+      </div>
       <div class="mob-drawer-footer">
         <button class="mob-logout-btn" onclick="event.preventDefault(); handleLogout()">
           ${icon('logout')}
           Đăng xuất
         </button>
-      </div>
-      <!-- P1-40: Nút đóng các app đang mở (trừ home & tab-bar) -->
-      <div class="mob-drawer-app-manager" id="mob-drawer-app-manager" style="display:none;">
-        <div class="mob-drawer-section-title">Ứng dụng đang mở</div>
-        <div class="mob-drawer-app-list" id="mob-drawer-app-list"></div>
       </div>
     </aside>`;
 }
@@ -399,37 +406,41 @@ function mobRender() {
   updateDrawerAppList();
 }
 /* ── Navigation ── */
-function mobSwitchTab(tabKey) {
-  if (tabKey === 'home') { mobGoHome(); return; }
-
-  mobActiveTab = tabKey;
-
-  // Update tab active state without full re-render
-  document.querySelectorAll('.mob-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tabKey);
-  });
-
-  // Show correct page
-  document.querySelectorAll('.mob-page').forEach(p => {
-    p.classList.toggle('active', p.id === `mob-page-${tabKey}`);
-  });
-
-  history.pushState({}, '', '#' + tabKey);
+function mobPushHash(key) {
+  // Chỉ thêm mục lịch sử khi thật sự đổi màn hình, để mỗi lần bấm Back lùi đúng một bước.
+  if (location.hash !== '#' + key) history.pushState({}, '', '#' + key);
 }
 
-function mobOpenApp(appKey) {
-  if (appKey === 'home') { mobGoHome(); return; }
+function mobActivate(key) {
+  mobActiveTab = key;
+  document.querySelectorAll('.mob-page').forEach(p => {
+    p.classList.toggle('active', p.id === `mob-page-${key}`);
+  });
+  document.querySelectorAll('.mob-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === key);
+  });
+}
+
+function mobSwitchTab(tabKey) {
+  if (tabKey === 'home') { mobGoHome(); return; }
+  mobActivate(tabKey);
+  mobPushHash(tabKey);
+}
+
+/* push = false khi đang đi theo nút Back/Forward (địa chỉ đã đổi sẵn). */
+function mobOpenApp(appKey, { push = true } = {}) {
+  if (appKey === 'home') { mobGoHome({ push }); return; }
   if (appKey === 'quickScore') {
     showToast('Đang mở Bảng điểm để chấm thi đua…');
-    return mobOpenApp('dashboard');
+    return mobOpenApp('dashboard', { push });
   }
   if (appKey === 'ranking') {
     showToast('Đang mở Bảng tổng kết & xếp hạng…');
-    return mobOpenApp('summary');
+    return mobOpenApp('summary', { push });
   }
-  const app = getApp(appKey);
+  const app = APPS.find(a => a.key === appKey);
   if (!app) {
-    mobGoHome();
+    mobGoHome({ push });
     return;
   }
   if (!canOpen(app)) {
@@ -437,28 +448,12 @@ function mobOpenApp(appKey) {
     return;
   }
 
-  // If page already exists in DOM, just switch to it
-  const existing = document.getElementById(`mob-page-${appKey}`);
-  if (existing) {
-    mobActiveTab = appKey;
-    document.querySelectorAll('.mob-page').forEach(p => p.classList.remove('active'));
-    existing.classList.add('active');
-    document.querySelectorAll('.mob-tab').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.tab === appKey);
-    });
-    history.pushState({}, '', '#' + appKey);
-    return;
-  }
-
-  // Page doesn't exist yet — inject it
   const pagesEl = document.getElementById('mob-pages');
-  if (pagesEl) {
-    document.querySelectorAll('.mob-page').forEach(p => p.classList.remove('active'));
+  if (pagesEl && !document.getElementById(`mob-page-${appKey}`)) {
+    // Page doesn't exist yet — inject it
     const tmp = document.createElement('div');
     tmp.innerHTML = mobBuildAppPage(appKey);
     const newPage = tmp.firstElementChild;
-    newPage.classList.remove('active');
-    mobActiveTab = appKey;
     pagesEl.appendChild(newPage);
     const frame = newPage.querySelector('iframe.win-embed-frame');
     if (frame) {
@@ -466,17 +461,43 @@ function mobOpenApp(appKey) {
       mobStartIframeTimer(appKey);
     }
     // Force reflow then activate for transition
-    requestAnimationFrame(() => newPage.classList.add('active'));
-  } else {
     mobActiveTab = appKey;
+    document.querySelectorAll('.mob-page').forEach(p => p.classList.remove('active'));
+    requestAnimationFrame(() => { if (mobActiveTab === appKey) newPage.classList.add('active'); });
+    document.querySelectorAll('.mob-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === appKey);
+    });
+  } else {
+    mobActivate(appKey);
   }
-  // Update tab bar
-  document.querySelectorAll('.mob-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === appKey);
-  });
-
-  history.pushState({}, '', '#' + appKey);
+  if (push) mobPushHash(appKey);
 }
+
+/* Nút Back/Forward của điện thoại: đổi màn hình theo địa chỉ, không thêm lịch sử. */
+window.addEventListener('popstate', () => {
+  if (!_mobRendered) return;
+  if (mobDrawerOpen) mobToggleDrawer();
+  if (notifPanelOpen) toggleNotifPanel();
+  const key = location.hash.slice(1);
+  if (!key || key === 'desktop') mobGoHome({ push: false });
+  else mobOpenApp(key, { push: false });
+});
+
+/* Chạm vào trong iframe không sinh click ở khung ngoài — đóng bảng thông báo khi mất focus. */
+window.addEventListener('blur', () => { if (notifPanelOpen) toggleNotifPanel(); });
+
+/* Bảng điểm bấm tên học sinh → mở Profile trong khung điện thoại. */
+window.addEventListener('message', e => {
+  if (e.origin !== window.location.origin || e.data?.type !== 'a3k64-open-profile') return;
+  const { studentId, week } = e.data;
+  if (!studentId) return;
+  mobOpenApp('profile');
+  const frame = document.getElementById('mob-iframe-profile');
+  if (!frame) return;
+  const send = () => frame.contentWindow?.postMessage({ type: 'profile-open', studentId, week }, window.location.origin);
+  if (frame.contentDocument?.readyState === 'complete' && frame.contentWindow.location.href !== 'about:blank') send();
+  else frame.addEventListener('load', send, { once: true });
+});
 
 /* P1-39: Đóng app (trừ home & tab-bar apps) — xóa iframe khỏi DOM để giải phóng bộ nhớ */
 function mobCloseApp(appKey) {
@@ -489,26 +510,20 @@ function mobCloseApp(appKey) {
   if (page) {
     // Cleanup iframe reference
     const iframe = page.querySelector('iframe.win-embed-frame');
-    if (iframe) {
-      iframe.src = 'about:blank';
-      iframe.remove();
-    }
+    // Gỡ thẳng khỏi DOM là đủ giải phóng; gán src sẽ chèn thêm mục lịch sử.
+    if (iframe) iframe.remove();
     page.remove();
   }
   // Nếu app đang active thì về home
   if (mobActiveTab === appKey) {
     mobGoHome();
   }
+  updateDrawerAppList();
 }
-function mobGoHome() {
-  mobActiveTab = 'home';
-  document.querySelectorAll('.mob-page').forEach(p => p.classList.remove('active'));
-  const home = document.getElementById('mob-page-home');
-  if (home) home.classList.add('active');
-  document.querySelectorAll('.mob-tab').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === 'home');
-  });
-  history.pushState({}, '', '#home');
+function mobGoHome({ push = true } = {}) {
+  mobActivate('home');
+  if (push) mobPushHash('home');
+  if (typeof refreshQuickStats === 'function') refreshQuickStats();
 }
 
 function mobToggleDrawer() {
@@ -547,21 +562,23 @@ function updateDrawerAppList() {
   }
 
   managerEl.style.display = 'block';
-  listEl.innerHTML = openApps.map(({ key, title, icon }) => `
-    <button class="mob-drawer-app-item" onclick="event.preventDefault(); mobCloseApp('${key}');">
-      <div class="mob-drawer-app-icon">${icon(icon)}</div>
-      <span>${title}</span>
-      <button class="mob-drawer-app-close" onclick="event.stopPropagation(); mobCloseApp('${key}');" aria-label="Đóng ${title}">
+  listEl.innerHTML = openApps.map(app => `
+    <div class="mob-drawer-app-item">
+      <button type="button" class="mob-drawer-app-open" onclick="event.preventDefault(); mobToggleDrawer(); mobOpenApp('${app.key}');">
+        <span class="mob-drawer-app-icon">${icon(app.icon)}</span>
+        <span>${app.title}</span>
+      </button>
+      <button type="button" class="mob-drawer-app-close" onclick="event.preventDefault(); mobCloseApp('${app.key}');" aria-label="Đóng ${app.title}">
         <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
-    </button>
+    </div>
   `).join('');
 }
 function mobIframeLoaded(appKey) {
   clearTimeout(_mobIframeTimers.get(appKey));
   _mobIframeTimers.delete(appKey);
   const loader = document.getElementById(`mob-loading-${appKey}`);
-  if (loader) loader.classList.add('hidden');
+  if (loader) { loader.classList.remove('is-error'); loader.classList.add('hidden'); }
   mobSendTheme(document.getElementById(`mob-iframe-${appKey}`));
 }
 
@@ -571,6 +588,7 @@ function mobIframeError(appKey) {
   const loader = document.getElementById(`mob-loading-${appKey}`);
   if (!loader) return;
   loader.classList.remove('hidden');
+  loader.classList.add('is-error');
   loader.replaceChildren();
   const message = document.createElement('p');
   message.textContent = 'Không thể tải ứng dụng hoặc đã hết thời gian chờ.';

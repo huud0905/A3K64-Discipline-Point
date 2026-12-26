@@ -24,7 +24,7 @@
       r.style.colorScheme = d;
     })();
   </script>
-  <script src="../assets/js/error-shield.js?v=20261124-audited"></script>
+  <script src="../assets/js/error-shield.js?v=20261226-audited"></script>
 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
@@ -40,13 +40,13 @@
 
   <!-- Prefetch modules hay dùng -->
   <link rel="prefetch" href="../modules/scoreboard/scoreboard-window.html" as="document" />
-  <link rel="prefetch" href="../modules/scoreboard/scoreboard.js?v=20261124-audited" as="script" />
-  <link rel="prefetch" href="../modules/scoreboard/scoreboard.css?v=20261124-audited" as="style" />
+  <link rel="prefetch" href="../modules/scoreboard/scoreboard.js?v=20261226-audited" as="script" />
+  <link rel="prefetch" href="../modules/scoreboard/scoreboard.css?v=20261226-audited" as="style" />
 
   <!-- Chỉ load CSS desktop (không kéo mobile.css) -->
-  <link rel="stylesheet" href="desktop.css?v=20261124-audited">
-  <link rel="stylesheet" href="desktop-fx.css?v=20261124-audited">
-  <link rel="stylesheet" href="desktop-win11.css?v=20261124-audited">
+  <link rel="stylesheet" href="desktop.css?v=20261226-audited">
+  <link rel="stylesheet" href="desktop-fx.css?v=20261226-audited">
+  <link rel="stylesheet" href="desktop-win11.css?v=20261226-audited">
   <style>html,body{margin:0;background:#07111f;color:#f8fafc}html[data-theme="light"],[data-theme="light"] body{background:#f8fafc;color:#0f172a}</style>
 </head>
 <body>
@@ -54,13 +54,13 @@
 <div id="desktop-root" class="win-root"></div>
 
 <!-- Config dùng chung trước -->
-<script src="../assets/js/config.js?v=20261124-audited"></script>
-<script src="../assets/js/class-config.js?v=20261124-audited"></script>
-<script src="../assets/js/session.js?v=20261124-audited"></script>
-<script src="../assets/js/ai-proxy.js?v=20261124-audited"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
-<script src="../assets/js/premium-themes.js?v=20261124-audited"></script>
+<script src="../assets/js/config.js?v=20261226-audited"></script>
+<script src="../assets/js/class-config.js?v=20261226-audited"></script>
+<script src="../assets/js/session.js?v=20261226-audited"></script>
+<script src="../assets/js/ai-proxy.js?v=20261226-audited"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
+<script src="../assets/js/premium-themes.js?v=20261226-audited"></script>
 <!-- Desktop shell -->
-<script src="desktop.js?v=20261124-audited"></script>
+<script src="desktop.js?v=20261226-audited"></script>
 <script>
   (async function boot() {
     // Phiên dùng chung giữa các tab (session.js): sessionStorage → localStorage
@@ -88,6 +88,6 @@
   // Đăng xuất: thu hồi token ở máy chủ + báo mọi tab khác cùng về trang đăng nhập
   window.addEventListener('a3k64-logout', () => { A3K64Session.logout(); });
 </script>
-<script src="../assets/js/disable-context-menu.js?v=20261124-audited"></script>
+<script src="../assets/js/disable-context-menu.js?v=20261226-audited"></script>
 </body>
 </html>

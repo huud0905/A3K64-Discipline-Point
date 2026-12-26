@@ -56,11 +56,72 @@ const SHORTCUTS = ['dashboard', 'settings', 'profile', 'students', 'duty', 'summ
 const desktopSel = new Set();   // icon ngoài desktop đang được chọn (bấm 1 lần / kéo khung)
 let desktopDrag = null;        // trạng thái kéo khung chọn
 
+/* Số liệu nhanh trên trang chủ: tính từ bảng điểm thật của tuần hiện tại.
+   Chưa có dữ liệu thì hiện "—" chứ không hiện số giả. */
 const QUICK_STATS = [
-  { label: 'Tổng điểm tuần', value: '+245', note: 'Tăng 32 điểm',  icon: 'sparkles' },
-  { label: 'Vi phạm',        value: '08',   note: 'Cần xử lý',     icon: 'list'     },
-  { label: 'Tổ dẫn đầu',    value: 'Tổ 2', note: 'Ổn định',       icon: 'trophy'   },
+  { label: 'Tổng điểm tuần', value: '—', note: '', icon: 'sparkles' },
+  { label: 'Vi phạm',        value: '—', note: '', icon: 'list'     },
+  { label: 'Tổ dẫn đầu',    value: '—', note: '', icon: 'trophy'   },
 ];
+
+function applyQuickStats(data) {
+  if (!data || data.publicOnly || !Array.isArray(data.students) || !Array.isArray(data.events)) return;
+  // Tuần hiện tại: cùng quy tắc pickLatestWeek() ở scoreboard.js
+  const settings = new Map((data.weekSettings || []).map(s => [Number(s.week), s]));
+  const weeks = [...new Set((data.weeks || []).map(Number))].filter(w => w > 0).sort((a, b) => b - a);
+  const week = weeks.find(w => settings.get(w)?.editable)
+    || weeks.find(w => { const s = settings.get(w); return !s || !s.start || !s.today || s.today >= s.start; })
+    || weeks[0];
+  if (!week) return;
+
+  const isSheetTotal = e => String(e.note || '').includes('__SHEET_TOTAL__');
+  const events = data.events.filter(e => Number(e.week) === week);
+  const visible = events.filter(e => !isSheetTotal(e));
+  const base = Number(data.baseScore) || 50;
+  const hasExplicitBase = new Set(events.filter(isSheetTotal).map(e => e.studentId));
+  const totals = new Map(data.students.map(s => [s.id, hasExplicitBase.has(s.id) ? 0 : base]));
+  events.forEach(e => { if (totals.has(e.studentId)) totals.set(e.studentId, totals.get(e.studentId) + (Number(e.points) || 0)); });
+
+  const groups = new Map();
+  data.students.forEach(s => {
+    if (s.group == null || s.group === '') return;
+    const g = groups.get(s.group) || { sum: 0, count: 0 };
+    g.sum += totals.get(s.id); g.count++;
+    groups.set(s.group, g);
+  });
+  const averages = [...groups].map(([group, g]) => [group, Math.sign(g.sum) * Math.round(Math.abs(g.sum) / g.count)]);
+  const best = Math.max(...averages.map(x => x[1]));
+  const leaders = averages.filter(x => x[1] === best).map(x => x[0]).sort();
+
+  const net = visible.reduce((sum, e) => sum + (Number(e.points) || 0), 0);
+  const values = [
+    (net > 0 ? '+' : '') + net,
+    String(visible.filter(e => Number(e.points) < 0).length),
+    leaders.length && leaders.length < averages.length ? 'Tổ ' + leaders.join(', ') : '—',
+  ];
+  values.forEach((value, i) => {
+    QUICK_STATS[i].value = value;
+    QUICK_STATS[i].note = 'Tuần ' + week;
+    document.querySelectorAll(`[data-quick-stat="${i}"]`).forEach(el => { el.textContent = value; });
+  });
+}
+
+let _quickStatsAt = 0;
+async function refreshQuickStats() {
+  const gasUrl = window.A3K64_CONFIG?.gasUrl;
+  if (!gasUrl || Date.now() - _quickStatsAt < 30000) return;
+  _quickStatsAt = Date.now();
+  try {
+    const url = new URL(gasUrl);
+    url.searchParams.set('action', 'getScoreboard');
+    const res = await fetch(url.toString(), { cache: 'no-cache' });
+    if (!res.ok) return;
+    const json = await res.json();
+    if (json?.ok !== false) applyQuickStats(json?.data ?? json);
+  } catch (_) {}
+}
+// preload.js tải bảng điểm ngay sau khi vào app — dùng luôn, khỏi gọi mạng thêm lần nữa.
+window.addEventListener('a3k64-scoreboard-data', e => { _quickStatsAt = Date.now(); applyQuickStats(e.detail); });
 
 /* ---------- State ---------- */
 let user        = null;   // set by initDesktop()
@@ -920,7 +981,7 @@ function buildWindowContent(app) {
   if (app.key === 'students') {
     return `
       <div class="win-embed">
-        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html?v=20261124-audited" title="${app.title}"></iframe>
+        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html?v=20261226-audited" title="${app.title}"></iframe>
       </div>`;
   }
 
@@ -1897,6 +1958,7 @@ window.addEventListener('resize', applyDisplayScale);
 
 /* ---------- Hash routing (P2-26) ---------- */
 function handleHashRoute() {
+  if (window.A3_MOBILE_SHELL) return; // khung điện thoại tự xử lý bằng popstate
   const hash = location.hash.slice(1); // bỏ '#'
   if (!hash) return;
   const app = APPS.find(a => a.key === hash);
@@ -1997,7 +2059,7 @@ function _initPreload(desktopUser) {
     }
     /* preload.js chưa có — inject rồi chạy */
     const s = document.createElement('script');
-    s.src = '../assets/js/preload.js?v=20261124-audited';
+    s.src = '../assets/js/preload.js?v=20261226-audited';
     s.onload = function () {
       if (window.A3K64Preload) A3K64Preload.run(gasUrl, desktopUser);
     };
@@ -2455,8 +2517,10 @@ document.addEventListener('click', e => {
    vào iframe Profile qua postMessage.
 ══════════════════════════════════════════════════════ */
 window.addEventListener('message', function(e) {
+  if (window.A3_MOBILE_SHELL) return; // mobile.js tự mở Profile
   if (e.origin !== window.location.origin) return;
   if (!e.data || e.data.type !== 'a3k64-open-profile') return;  const studentId = e.data.studentId;
+  const week = e.data.week;
   if (!studentId) return;
 
   // 1. Mở (hoặc focus) cửa sổ Profile
@@ -2468,7 +2532,7 @@ window.addEventListener('message', function(e) {
   function sendToProfileFrame() {
     const frame = document.querySelector('#win-profile iframe.win-embed-frame');
     if (frame && frame.contentWindow) {
-      frame.contentWindow.postMessage({ type: 'profile-open', studentId: studentId }, '*');
+      frame.contentWindow.postMessage({ type: 'profile-open', studentId: studentId, week: week }, window.location.origin);
     }
   }
 

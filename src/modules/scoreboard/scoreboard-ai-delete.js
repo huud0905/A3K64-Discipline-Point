@@ -3,7 +3,7 @@
    ------------------------------------------------------------
    Luồng (đối xứng với "Tự tính điểm" bằng AI, nhưng cho việc XOÁ):
      1. Người dùng gõ yêu cầu bằng lời, VD:
-          "xoá điểm trừ không ghi bài của Đức Anh thứ 3 tiết 2"
+          "xoá điểm trừ không ghi bài của An thứ 3 tiết 2"
           "xoá GVNN của Na tuần 4"
      2. AI CHỈ ĐỌC yêu cầu và đổi thành bộ lọc (học sinh, tuần, thứ,
         tiết, nội dung...). AI KHÔNG nhìn thấy dữ liệu điểm, KHÔNG
@@ -226,7 +226,7 @@ Chỉ trả về MỘT mảng JSON, mỗi phần tử có đúng các trường:
 }
 
 ═══ QUY TẮC ═══
-1. Mỗi học sinh một phần tử riêng: "Na và Đức Anh" → 2 phần tử.
+1. Mỗi học sinh một phần tử riêng: "Na và An" → 2 phần tử.
 2. Không chắc học sinh nào → student_id = null và ghi student_name đúng như người dùng gõ. Tuyệt đối không đoán bừa ID.
 3. "cả lớp", "mọi người", "tất cả" → student_id = null, student_name = null, group = null.
    "cả tổ 2" → group = 2, student_id = null.
@@ -235,8 +235,8 @@ Chỉ trả về MỘT mảng JSON, mỗi phần tử có đúng các trường:
 6. "N lần" nghĩa là SỐ MỤC cần xoá (times = N), TUYỆT ĐỐI KHÔNG phải số điểm. Chỉ điền points khi người dùng nói rõ "N điểm".
 7. Chỉ trả về mảng JSON, không giải thích.
 
-Ví dụ: "xoá điểm trừ không ghi bài của Đức Anh thứ 3 tiết 2 tuần 5" →
-[{"student_id":"<id của Đức Anh>","student_name":"Đức Anh","group":null,"week":5,"day":3,"tiet":2,"keyword":"không ghi bài","subject":null,"sign":"minus","points":null,"raw":"xoá điểm trừ không ghi bài của Đức Anh thứ 3 tiết 2 tuần 5"}]`;
+Ví dụ: "xoá điểm trừ không ghi bài của An thứ 3 tiết 2 tuần 5" →
+[{"student_id":"<id của An>","student_name":"An","group":null,"week":5,"day":3,"tiet":2,"keyword":"không ghi bài","subject":null,"sign":"minus","points":null,"raw":"xoá điểm trừ không ghi bài của An thứ 3 tiết 2 tuần 5"}]`;
   }
 
   function _normFilter(it) {
@@ -582,7 +582,7 @@ Ví dụ: "xoá điểm trừ không ghi bài của Đức Anh thứ 3 tiết 2 
         <p class="aidel-hint">Mô tả điểm cần xoá bằng lời. AI <b>chỉ đọc yêu cầu</b> của bạn — không phân tích hay chấm lại gì cả.
         Sau đó hệ thống tìm các mục khớp <b>trong cơ sở dữ liệu</b> để bạn xem lại rồi mới xoá.</p>
         <textarea id="aidel-text" class="aidel-ta" rows="6" maxlength="${MAX_TEXT}"
-          placeholder="VD:&#10;Xoá điểm trừ không ghi bài của Đức Anh thứ 3 tiết 2&#10;Xoá GVNN của Na tuần 4&#10;Xoá điểm cộng phát biểu của Tổ 2 thứ 5">${_esc(_text)}</textarea>
+          placeholder="VD:&#10;Xoá điểm trừ không ghi bài của An thứ 3 tiết 2&#10;Xoá GVNN của Na tuần 4&#10;Xoá điểm cộng phát biểu của Tổ 2 thứ 5">${_esc(_text)}</textarea>
         <label class="aidel-weekrow">Tuần mặc định (khi yêu cầu không nêu tuần):
           <select id="aidel-week">${_weekOptions()}</select></label>
         ${_error ? `<div class="aidel-err">${_esc(_error)}</div>` : ''}`;

@@ -433,6 +433,12 @@
           // (đây chính là nguyên nhân pill hiện tới 3 lần).
           if (item.origin && item.origin === CLIENT_ID) return;
           show(item.message, { type: item.notifType || 'info' });
+          // Khung điện thoại không tự poll: chuyển cho nó ghi vào chuông thông báo.
+          try {
+            if (global.parent !== global && global.parent.A3_MOBILE_SHELL) {
+              global.parent.postMessage({ type: 'a3k64-notif', title: 'Thông báo lớp', body: item.message }, global.location.origin);
+            }
+          } catch (_) {}
         });
       } catch(err) {
         /* Mạng lỗi hoặc GAS chưa có action getBroadcasts — im lặng */

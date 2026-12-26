@@ -808,8 +808,8 @@ thành danh sách JSON. Áp dụng đúng các quy tắc sau:
 MẪU KẾT QUẢ JSON TRẢ VỀ:
 [
   {
-    "student_id": "vi-kim-na",
-    "student_name": "Vi Kim Na",
+    "student_id": "nguyen-van-a",
+    "student_name": "Nguyễn Văn A",
     "day": "Thứ 3",
     "tiet": 2,
     "reason": "Không ghi bài môn Sinh",
@@ -1014,8 +1014,8 @@ NHIỆM VỤ
 MẪU KẾT QUẢ JSON TRẢ VỀ:
 [
   {
-    "student_id": "vi-kim-na",
-    "student_name": "Vi Kim Na",
+    "student_id": "nguyen-van-a",
+    "student_name": "Nguyễn Văn A",
     "day": "Thứ 3",
     "tiet": 2,
     "reason": "Không ghi bài môn Sinh",
@@ -1714,10 +1714,8 @@ Cả tổ 3 vắng chào cờ trừ 100 mỗi người"
       const found = students.find(s => s.id === val);
       if (found) _results[idx].student_name = found.name;
       // Đổi học sinh có thể làm thay đổi nhóm (ngày+tiết+học sinh) dùng để
-      // đếm "Lần N" của GVNN — tính lại để điểm/chữ luôn khớp đúng học sinh
-      // mới chọn (VD: dòng vừa đổi từ "Nguyễn Thành Đạt" sang "Nguyễn Huy
-      // Thành Đạt" phải tính lại xem đây là lần thứ mấy của CHÍNH học sinh
-      // "Nguyễn Huy Thành Đạt" trong tiết đó, không phải của người kia).
+      // đếm "Lần N" của GVNN — tính lại để điểm/chữ luôn khớp đúng học sinh mới
+      // chọn (không phải số lần của học sinh cũ trên dòng đó).
       _results = _applyGvnnProgressiveScores(_results);
       _refreshPreview();
     }
