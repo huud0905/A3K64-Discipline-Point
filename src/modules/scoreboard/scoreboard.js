@@ -1068,6 +1068,9 @@ async function fetchFromGas(params={}) {
 let _scoreboardETag = '';
 async function fetchScoreboardFromGas(force=false, targetWeek=null) {
   if(!gasUrl) return null;
+  // Máy chủ treo thì fetch chờ vô hạn và trang đứng mãi ở khung trống: quá 20s coi như lỗi.
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), 20000);
   try {
     const explicitWeek = targetWeek != null || weekPickedByUser || state.students.length > 0;
     const reqWeek = explicitWeek ? (Number(targetWeek ?? state.week) || 1) : null;
@@ -1086,6 +1089,7 @@ async function fetchScoreboardFromGas(force=false, targetWeek=null) {
       method: 'GET',
       headers,
       redirect: 'follow',
+      signal: timeout.signal,
     });
 
     if (res.status === 304) {
@@ -1110,7 +1114,13 @@ async function fetchScoreboardFromGas(force=false, targetWeek=null) {
       return null;
     }
     const json = await res.json();
-    
+    // Máy chủ báo lỗi vẫn trả HTTP 200 kèm ok:false. Không được hiểu thành
+    // "lớp không có học sinh nào" (khung trống, hoặc xoá mất bảng đang xem).
+    if (json?.ok === false) {
+      console.warn('[fetchScoreboardFromGas] Máy chủ báo lỗi:', json.error);
+      return null;
+    }
+
     // [P1-14] Lấy version từ body response nếu có
     if (json?.data?.version) {
       _currentScoreboardVersion = json.data.version;
@@ -1122,6 +1132,8 @@ async function fetchScoreboardFromGas(force=false, targetWeek=null) {
   } catch (err) {
     console.warn('[fetchScoreboardFromGas] Lỗi:', err);
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 /**
@@ -2349,8 +2361,8 @@ function renderMainContent(d) {
     return `
       <div style="padding:48px 24px;text-align:center;color:var(--score-muted);">
         <p style="margin-bottom:16px;font-size:14px;">Không thể tải dữ liệu bảng điểm từ máy chủ.</p>
-        <button type="button" class="toolbar-button" onclick="loadScoreboardData(true)" style="margin:0 auto;display:inline-flex;padding:8px 16px;cursor:pointer;">
-          ${Icons.refresh}<span class="tb-label" style="margin-left:6px;">Thử lại</span>
+        <button type="button" class="toolbar-button" onclick="loadScoreboardData(true)" style="margin:0 auto;display:inline-flex;align-items:center;width:auto;padding:8px 16px;cursor:pointer;">
+          ${Icons.refresh}<span style="margin-left:6px;white-space:nowrap;">Thử lại</span>
         </button>
       </div>`;
   }
@@ -2457,8 +2469,8 @@ function renderMainContent(d) {
     return `
       <div style="padding:48px 24px;text-align:center;color:var(--score-muted);">
         <p style="margin-bottom:16px;font-size:14px;">Không thể tải dữ liệu bảng điểm từ máy chủ.</p>
-        <button type="button" class="toolbar-button" onclick="loadScoreboardData(true)" style="margin:0 auto;display:inline-flex;padding:8px 16px;cursor:pointer;">
-          ${Icons.refresh}<span class="tb-label" style="margin-left:6px;">Thử lại</span>
+        <button type="button" class="toolbar-button" onclick="loadScoreboardData(true)" style="margin:0 auto;display:inline-flex;align-items:center;width:auto;padding:8px 16px;cursor:pointer;">
+          ${Icons.refresh}<span style="margin-left:6px;white-space:nowrap;">Thử lại</span>
         </button>
       </div>`;
   }
