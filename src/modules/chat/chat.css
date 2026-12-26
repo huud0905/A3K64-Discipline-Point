@@ -160,6 +160,7 @@ button { cursor: pointer; }
 .cx-think.empty .cx-think-h { cursor: default; pointer-events: none; }
 .cx-meta { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; opacity: 0; transition: opacity .2s; }
 .cx-msg:hover .cx-meta, .cx-msg:last-child .cx-meta { opacity: 1; }
+@media (hover: none) { .cx-meta { opacity: 1; } }
 .cx-chip { border: 0; background: transparent; color: var(--text-3); font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 8px; transition: background .15s, color .15s; }
 @media (hover: hover) { .cx-chip:hover { background: var(--hover); color: var(--text); } }
 .cx-model { margin-left: auto; font-size: 11px; color: var(--text-3); font-family: var(--mono); max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
