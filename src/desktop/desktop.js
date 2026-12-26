@@ -981,7 +981,7 @@ function buildWindowContent(app) {
   if (app.key === 'students') {
     return `
       <div class="win-embed">
-        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html?v=20261226-audited" title="${app.title}"></iframe>
+        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html?v=20261227-audited" title="${app.title}"></iframe>
       </div>`;
   }
 
@@ -2059,7 +2059,7 @@ function _initPreload(desktopUser) {
     }
     /* preload.js chưa có — inject rồi chạy */
     const s = document.createElement('script');
-    s.src = '../assets/js/preload.js?v=20261226-audited';
+    s.src = '../assets/js/preload.js?v=20261227-audited';
     s.onload = function () {
       if (window.A3K64Preload) A3K64Preload.run(gasUrl, desktopUser);
     };

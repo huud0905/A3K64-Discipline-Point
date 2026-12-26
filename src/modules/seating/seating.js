@@ -1537,7 +1537,7 @@ function showPrintModal() {
       #${PRINT_MODAL_ID} .pm-actions{display:flex;justify-content:flex-end;gap:8px;}
       #${PRINT_MODAL_ID} .pm-btn{height:40px;border:1px solid var(--seat-border,#263244);border-radius:11px;padding:0 16px;background:var(--seat-card-bg,#111827);color:var(--seat-text,#f8fafc);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;}
       #${PRINT_MODAL_ID} .pm-btn.primary{background:var(--seat-accent,#2563eb);border-color:transparent;color:var(--a3-accent-contrast,#fff);}
-      #${PRINT_MODAL_ID} .pm-btn:hover{opacity:.88;}
+      @media (hover: hover) { #${PRINT_MODAL_ID} .pm-btn:hover {opacity:.88;} }
       @media(max-width:480px){#${PRINT_MODAL_ID} .pm-grid{grid-template-columns:1fr;}}
     `;
     document.head.appendChild(s);

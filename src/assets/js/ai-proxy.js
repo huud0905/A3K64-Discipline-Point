@@ -110,7 +110,7 @@
   background:var(--u-panel);border:1px solid var(--u-line);border-radius:20px;box-shadow:var(--u-shadow);padding:36px 28px 26px}
 #a3up .a3up-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:10px;border:1px solid var(--u-line);
   background:var(--u-alt);color:var(--u-text);font-size:19px;line-height:1;cursor:pointer}
-#a3up .a3up-x:hover{background:var(--u-alt-h)}
+@media (hover: hover) { #a3up .a3up-x:hover {background:var(--u-alt-h)} }
 #a3up h2{margin:0;text-align:center;font-size:clamp(22px,3.4vw,30px);font-weight:700;line-height:1.2;letter-spacing:-.015em}
 #a3up .a3up-sub{margin:10px auto 0;max-width:520px;text-align:center;font-size:14px;line-height:1.55;color:var(--u-sub)}
 #a3up .a3up-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:26px}
@@ -127,10 +127,10 @@
 #a3up .a3up-price span{font-size:12px;color:var(--u-sub)}
 #a3up .a3up-btn{width:100%;padding:10px 14px;border-radius:10px;border:1px solid transparent;background:var(--u-accent);
   color:var(--u-accent-fg);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;transition:filter .15s}
-#a3up .a3up-btn:hover{filter:brightness(1.1)}
+@media (hover: hover) { #a3up .a3up-btn:hover {filter:brightness(1.1)} }
 #a3up .a3up-btn[disabled]{background:var(--u-alt);color:var(--u-dim);border-color:var(--u-line);cursor:default;filter:none}
 #a3up .a3up-btn.alt{background:var(--u-alt);color:var(--u-text);border-color:var(--u-line)}
-#a3up .a3up-btn.alt:hover{background:var(--u-alt-h);filter:none}
+@media (hover: hover) { #a3up .a3up-btn.alt:hover {background:var(--u-alt-h);filter:none} }
 #a3up .a3up-note{margin:8px 0 0;text-align:center;font-size:12px;color:var(--u-dim)}
 #a3up .a3up-feat{margin:0;padding:14px 20px 20px;list-style:none;border-top:1px solid var(--u-line);flex:1}
 #a3up .a3up-feat li{position:relative;padding:5px 0 5px 24px;font-size:13.5px;line-height:1.45;color:var(--u-text)}

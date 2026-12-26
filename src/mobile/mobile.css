@@ -126,10 +126,10 @@ body, button, input, select, textarea {
     touch-action: manipulation;
     transition: background .15s, color .15s;
   }
-  .mob-topbar-btn:hover,
   .mob-topbar-btn:active { background: #172033; color: #f8fafc; }
+@media (hover: hover) { .mob-topbar-btn:hover { background: #172033; color: #f8fafc; } }
   .win-root.theme-light .mob-topbar-btn { color: var(--text-muted, #475569); }
-  .win-root.theme-light .mob-topbar-btn:hover { background: #e2e8f0; color: #0f172a; }
+  @media (hover: hover) { .win-root.theme-light .mob-topbar-btn:hover { background: #e2e8f0; color: #0f172a; } }
   .mob-topbar-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; }
 
   /* Avatar button */

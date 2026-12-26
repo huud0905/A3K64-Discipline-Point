@@ -698,7 +698,7 @@ Ví dụ: "xoá điểm trừ không ghi bài của An thứ 3 tiết 2 tuần 5
     st.id = 'a3-aidel-css';
     st.textContent = `
 .toolbar-button.ai-delete { background: color-mix(in srgb, #ef4444 14%, var(--bg-mid)); color: #f87171; border-color: #ef444433; }
-.toolbar-button.ai-delete:hover { background: color-mix(in srgb, #ef4444 24%, var(--bg-mid)); box-shadow: 0 8px 20px #ef444422; transform: translateY(-2px); }
+@media (hover: hover) { .toolbar-button.ai-delete:hover { background: color-mix(in srgb, #ef4444 24%, var(--bg-mid)); box-shadow: 0 8px 20px #ef444422; transform: translateY(-2px); } }
 [data-theme="light"] .toolbar-button.ai-delete { color: #dc2626; }
 
 #a3-aidel-root:empty { display: none; }
@@ -709,7 +709,7 @@ Ví dụ: "xoá điểm trừ không ghi bài của An thứ 3 tiết 2 tuần 5
 .aidel-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; background: var(--bg-modal-header, #060d1a); border-bottom: 1px solid var(--border-subtle, rgba(148,163,184,.12)); }
 .aidel-head h2 { margin: 0; font-size: 16px; font-weight: 800; }
 .aidel-x { background: none; border: 0; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; opacity: .7; }
-.aidel-x:hover:not(:disabled) { opacity: 1; }
+@media (hover: hover) { .aidel-x:hover:not(:disabled) { opacity: 1; } }
 .aidel-body { padding: 16px 18px; overflow-y: auto; flex: 1; min-height: 120px; }
 .aidel-foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 12px 18px; border-top: 1px solid var(--border-subtle, rgba(148,163,184,.12)); background: var(--bg-modal-header, #060d1a); }
 .aidel-hint { margin: 0 0 10px; font-size: 13px; line-height: 1.55; color: var(--text-muted, #94a3b8); }
@@ -718,12 +718,12 @@ Ví dụ: "xoá điểm trừ không ghi bài của An thứ 3 tiết 2 tuần 5
 .aidel-weekrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; color: var(--text-muted, #94a3b8); }
 .aidel-weekrow select { padding: 5px 8px; border-radius: 8px; color: inherit; background: var(--bg-input, #060e1a); border: 1px solid var(--border-input, #1a2e48); font: inherit; }
 .aidel-btn { padding: 9px 16px; border-radius: 10px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; color: inherit; background: transparent; border: 1px solid var(--border-input, #1a2e48); }
-.aidel-btn:hover:not(:disabled) { background: rgba(148,163,184,.1); }
+@media (hover: hover) { .aidel-btn:hover:not(:disabled) { background: rgba(148,163,184,.1); } }
 .aidel-btn:disabled { opacity: .45; cursor: not-allowed; }
 .aidel-btn.primary { background: var(--accent, #2563eb); border-color: transparent; color: #fff; }
-.aidel-btn.primary:hover:not(:disabled) { filter: brightness(1.1); background: var(--accent, #2563eb); }
+@media (hover: hover) { .aidel-btn.primary:hover:not(:disabled) { filter: brightness(1.1); background: var(--accent, #2563eb); } }
 .aidel-btn.danger { background: #dc2626; border-color: transparent; color: #fff; }
-.aidel-btn.danger:hover:not(:disabled) { background: #b91c1c; }
+@media (hover: hover) { .aidel-btn.danger:hover:not(:disabled) { background: #b91c1c; } }
 .aidel-btn.danger.confirming { animation: aidelPulse 1s ease-in-out infinite; }
 @keyframes aidelPulse { 50% { box-shadow: 0 0 0 5px rgba(220,38,38,.28) } }
 .aidel-err { margin-top: 10px; padding: 9px 12px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; color: #fca5a5; background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); }
@@ -743,7 +743,7 @@ Ví dụ: "xoá điểm trừ không ghi bài của An thứ 3 tiết 2 tuần 5
 .aidel-tools { display: flex; gap: 10px; margin-top: 8px; }
 .aidel-tools button { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; font-weight: 700; color: var(--accent, #60a5fa); cursor: pointer; }
 .aidel-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 6px; padding: 8px 10px; border-radius: 10px; cursor: pointer; background: rgba(148,163,184,.06); border: 1px solid transparent; }
-.aidel-row:hover { border-color: var(--border-input, #1a2e48); }
+@media (hover: hover) { .aidel-row:hover { border-color: var(--border-input, #1a2e48); } }
 .aidel-row input { margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; accent-color: #dc2626; }
 .aidel-rowtxt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .aidel-t { font-size: 13.5px; font-weight: 600; line-height: 1.4; word-break: break-word; }

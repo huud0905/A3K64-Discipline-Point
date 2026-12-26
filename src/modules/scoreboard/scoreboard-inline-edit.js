@@ -39,9 +39,9 @@
   cursor: pointer;
   transition: background .12s ease;
 }
-#v2-review-list .v2-ev-item:hover {
+@media (hover: hover) { #v2-review-list .v2-ev-item:hover {
   background: color-mix(in srgb, var(--accent, #2563eb) 8%, transparent);
-}
+} }
 #v2-review-list .v2-ev-item.cte-selected {
   background: color-mix(in srgb, var(--accent, #2563eb) 18%, transparent) !important;
   outline: 1.5px solid color-mix(in srgb, var(--accent, #2563eb) 50%, transparent);

@@ -149,7 +149,7 @@
         transition: background .15s;
         margin-left: 2px;
       }
-      .a3n-action:hover { background: rgba(255,255,255,.28); }
+      @media (hover: hover) { .a3n-action:hover { background: rgba(255,255,255,.28); } }
       [data-theme="light"] .a3n-pill.a3n-info .a3n-action {
         background: rgba(0,0,0,.08);
         color: #0f172a;
@@ -173,7 +173,7 @@
         margin-left: 1px;
         transition: opacity .15s;
       }
-      .a3n-close:hover { opacity: 1; }
+      @media (hover: hover) { .a3n-close:hover { opacity: 1; } }
     `;
     document.head.appendChild(s);
   }

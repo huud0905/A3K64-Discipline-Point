@@ -154,10 +154,10 @@
 [data-theme="light"] .scoreboard-tabs:has(.sc-tab-ind.ready) button.active {
   color: #fff !important;
 }
-.scoreboard-tabs button:not(.active):hover {
+@media (hover: hover) { .scoreboard-tabs button:not(.active):hover {
   color: var(--text);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
+} }
 
 /* Ripple trên tab */
 .sc-ripple {
@@ -180,9 +180,9 @@
   transition: box-shadow .3s ease;
   contain: layout style;
 }
-.scoreboard-actionbar:hover {
+@media (hover: hover) { .scoreboard-actionbar:hover {
   box-shadow: 0 8px 28px -12px rgba(0,0,0,.4);
-}
+} }
 
 /* Toolbar buttons — nâng lên khi hover + shadow accent */
 .toolbar-button {
@@ -195,9 +195,9 @@
     background var(--sc-dur) var(--sc-ease),
     filter var(--sc-dur) var(--sc-ease);
 }
-.toolbar-button:hover {
+@media (hover: hover) { .toolbar-button:hover {
   transform: translateY(-1px);
-}
+} }
 .toolbar-button:active {
   transform: scale(.98);
 }
@@ -222,11 +222,11 @@
 .left-mini-section {
   transition: border-color .25s ease, box-shadow .3s ease, transform .3s var(--sc-spring);
 }
-.left-mini-section:hover {
+@media (hover: hover) { .left-mini-section:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border-modal));
   box-shadow: 0 10px 28px -14px color-mix(in srgb, var(--accent) 50%, transparent);
   transform: translateY(-2px);
-}
+} }
 
 /* Create-week button — spring bounce */
 .create-week-button {
@@ -234,18 +234,18 @@
   box-shadow: 0 8px 22px -6px color-mix(in srgb, var(--accent) 80%, transparent);
   transition: transform var(--sc-dur) var(--sc-spring), box-shadow var(--sc-dur) ease, filter var(--sc-dur) ease;
 }
-.create-week-button:hover:not(:disabled) {
+@media (hover: hover) { .create-week-button:hover:not(:disabled) {
   transform: scale(1.04) rotate(-3deg) !important;
   box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--accent) 90%, transparent);
   filter: brightness(1.1);
-}
+} }
 
 /* Filter select hover glow */
-.filter-select-button:hover:not(:disabled) {
+@media (hover: hover) { .filter-select-button:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--accent) 55%, var(--border-modal));
   background: color-mix(in srgb, var(--accent) 10%, var(--bg-mid));
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
-}
+} }
 
 /* Đảm bảo dropdown tuần không bị che khuất, không bị pointer-events none */
 .filter-select-menu {
@@ -310,18 +310,18 @@
 }
 
 /* Hover: mạnh hơn và có glow màu từng hạng */
-.podium-card.rank-1:hover {
+@media (hover: hover) { .podium-card.rank-1:hover {
   transform: translateY(-10px) scale(1.02);
   box-shadow: 0 32px 60px -20px rgba(251,191,36,.45), 0 20px 40px rgba(0,0,0,.2);
-}
-.podium-card.rank-2:hover {
+} }
+@media (hover: hover) { .podium-card.rank-2:hover {
   transform: translateY(-8px) scale(1.018);
   box-shadow: 0 28px 52px -20px rgba(148,163,184,.4), 0 18px 36px rgba(0,0,0,.18);
-}
-.podium-card.rank-3:hover {
+} }
+@media (hover: hover) { .podium-card.rank-3:hover {
   transform: translateY(-7px) scale(1.015);
   box-shadow: 0 24px 48px -20px rgba(249,115,22,.38), 0 16px 32px rgba(0,0,0,.18);
-}
+} }
 
 /* Card avatar glow pulse nhẹ */
 .podium-card.rank-1 .podium-avatar {
@@ -341,11 +341,11 @@
   overflow: hidden;
   transition: transform .3s var(--sc-spring), box-shadow .3s ease, border-color .25s ease;
 }
-.group-overview-card:hover {
+@media (hover: hover) { .group-overview-card:hover {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
   box-shadow: 0 16px 36px -16px color-mix(in srgb, var(--accent) 45%, transparent);
-}
+} }
 
 /* ============================================================
    8. SCORE TABLE — hover stripe đẹp hơn
@@ -353,10 +353,10 @@
 .score-table tbody tr {
   transition: background-color .18s ease, box-shadow .18s ease;
 }
-.score-table tbody tr:hover {
+@media (hover: hover) { .score-table tbody tr:hover {
   background-color: color-mix(in srgb, var(--accent) 8%, transparent) !important;
   box-shadow: inset 3px 0 0 var(--accent);
-}
+} }
 
 /* ============================================================
    9. SECTION HEADING — accent underline
@@ -369,11 +369,11 @@
   padding-left: 17px;
   transition: background .25s ease;
 }
-.section-heading:hover {
+@media (hover: hover) { .section-heading:hover {
   background: linear-gradient(90deg,
     color-mix(in srgb, var(--accent) 14%, transparent),
     transparent 60%);
-}
+} }
 
 /* ============================================================
    10. SCORE PANEL — glass card

@@ -78,14 +78,14 @@
 .sm-rank.r1 { position:relative; }
 .sm-rank.r1::after { content:''; position:absolute; inset:0; border-radius:50%; animation:fx-glow 2.8s ease-out infinite; pointer-events:none; }
 .sm-pill { transition:transform .15s var(--fx-spring); }
-tr:hover .sm-pill { transform:scale(1.06); }
+@media (hover: hover) { tr:hover .sm-pill { transform:scale(1.06); } }
 
 /* ---------- 4) Thanh thống kê & chi tiết học sinh ---------- */
 .sm-bar-fill { transform-origin:0 50%; transition:filter .2s ease; }
 .fx-go .sm-bar-fill { animation:fx-growx .8s var(--fx-ease) backwards; animation-delay:calc(var(--i,0) * 70ms + 180ms); }
-.sm-bar-row:hover .sm-bar-fill { filter:brightness(1.18); }
+@media (hover: hover) { .sm-bar-row:hover .sm-bar-fill { filter:brightness(1.18); } }
 .sm-bar-row { transition:transform .18s var(--fx-ease); }
-.sm-bar-row:hover { transform:translateX(3px); }
+@media (hover: hover) { .sm-bar-row:hover { transform:translateX(3px); } }
 .sm-detail.fx-go { animation:fx-up .4s var(--fx-ease) backwards; }
 .sm-detail.fx-go .sm-rankbadge { animation:fx-pop .6s .08s var(--fx-spring) backwards; }
 .sm-detail.fx-go .sm-d-stats > div { animation:fx-up .45s var(--fx-ease) backwards; }
@@ -101,23 +101,24 @@ tr:hover .sm-pill { transform:scale(1.06); }
 .sm-drawer  { animation:sm-in .34s var(--fx-ease); }
 .rb-panel:not([hidden]) { animation:fx-fade .22s ease; }
 .rb-panel.pop { animation:fx-pop-in .2s var(--fx-ease); transform-origin:50% 0; }
-.sm-hide-item:hover { transform:translateX(2px); }
+@media (hover: hover) { .sm-hide-item:hover { transform:translateX(2px); } }
 
 /* ---------- 5) Nút, chip, thẻ: phản hồi khi rê / bấm ---------- */
 .sm-btn, .sm-chip, .cx-ib, .sm-aside-toggle, [data-act="toggle-aside"], .btn-toggle-aside { transition:background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .2s ease, transform .15s var(--fx-ease), filter .15s ease; }
 .sm-btn:not(.sm-close), .sm-chip, .cx-ib, .sm-tab, .cx-seg button, .cx-tabs button, .sm-aside-toggle, [data-act="toggle-aside"], .btn-toggle-aside { position:relative; overflow:hidden; }
-.sm-btn:not(:disabled):hover, .sm-chip:hover, .cx-ib:hover, .sm-aside-toggle:not(:disabled):hover, [data-act="toggle-aside"]:not(:disabled):hover, .btn-toggle-aside:not(:disabled):hover { transform:translateY(-1px); }
+@media (hover: hover) { .sm-btn:not(:disabled):hover, .sm-chip:hover, .cx-ib:hover, .sm-aside-toggle:not(:disabled):hover, [data-act="toggle-aside"]:not(:disabled):hover, .btn-toggle-aside:not(:disabled):hover { transform:translateY(-1px); } }
 .sm-btn:not(:disabled):active, .sm-chip:active, .cx-ib:active, .sm-aside-toggle:not(:disabled):active, [data-act="toggle-aside"]:not(:disabled):active, .btn-toggle-aside:not(:disabled):active { transform:translateY(0) scale(.95); }
-.sm-seg .sm-btn:hover { transform:none; }
+@media (hover: hover) { .sm-seg .sm-btn:hover { transform:none; } }
 .fx-ripple { position:absolute; border-radius:50%; background:currentColor; pointer-events:none; opacity:0; animation:fx-ripple .55s ease-out forwards; }
 .sm-chcard[data-act="chart-open"] { transition:border-color .2s ease, box-shadow .25s ease, transform .25s var(--fx-ease); }
-.sm-chcard[data-act="chart-open"]:hover, .sm-chcard[data-act="chart-open"]:focus-visible { transform:translateY(-4px); }
+.sm-chcard[data-act="chart-open"]:focus-visible { transform:translateY(-4px); }
+@media (hover: hover) { .sm-chcard[data-act="chart-open"]:hover { transform:translateY(-4px); } }
 .sm-chcard[data-act="chart-open"]:active { transform:translateY(-1px) scale(.995); }
 .sm-chexp { transition:background-color .2s, color .2s, opacity .2s, transform .3s var(--fx-spring); }
-.sm-chcard:hover .sm-chexp { transform:scale(1.12) rotate(8deg); }
+@media (hover: hover) { .sm-chcard:hover .sm-chexp { transform:scale(1.12) rotate(8deg); } }
 .rb-row select, .rb-row input, .sm-field select, .sm-field input { transition:border-color .2s ease, box-shadow .25s ease, background-color .2s ease; }
 .sm-ov { transition:box-shadow .3s ease, border-color .3s ease; }
-.sm-ov:hover { box-shadow:0 8px 28px var(--shadow); }
+@media (hover: hover) { .sm-ov:hover { box-shadow:0 8px 28px var(--shadow); } }
 .sm-toast { animation:fx-toast .32s var(--fx-spring), fx-toast-out .3s 3.2s ease forwards; }
 
 /* ---------- 6) Thanh trượt cho nút chuyển Bảng/Biểu đồ và các tab ---------- */
@@ -147,10 +148,10 @@ tr:hover .sm-pill { transform:scale(1.06); }
 .cx-side[data-fx="1"] > * { animation:fx-slide .45s .12s var(--fx-ease) backwards; }
 .cx-side[data-fx="0"] > * { animation:fx-fade .22s ease backwards; }
 .cx-kv > div, .cx-list li { transition:background-color .15s ease, padding .15s ease; }
-.cx-list li:hover { background:var(--hover); padding-left:6px; padding-right:6px; border-radius:6px; }
+@media (hover: hover) { .cx-list li:hover { background:var(--hover); padding-left:6px; padding-right:6px; border-radius:6px; } }
 .cx-empty { animation:fx-zoom .4s var(--fx-ease) backwards; }
 .cx-x { transition:background-color .2s, border-color .2s, color .2s, transform .35s var(--fx-spring); }
-.cx-x:hover { transform:rotate(90deg); }
+@media (hover: hover) { .cx-x:hover { transform:rotate(90deg); } }
 
 /* ---------- 8) Biểu đồ SVG: cột mọc lên, đường vẽ dần, vòng nở ra ---------- */
 .fx-a rect[data-o] { transform-box:fill-box; }
@@ -170,7 +171,7 @@ tr:hover .sm-pill { transform:scale(1.06); }
 .fx-a .ch-big { transform-box:fill-box; transform-origin:center; animation:fx-pop .7s .2s var(--fx-spring) backwards; }
 .sm-ch .cx-hit { transition:fill-opacity .2s ease; }
 .sm-ch rect, .sm-ch circle[data-cx-pick] { transition:opacity .25s ease, filter .2s ease; }
-.sm-ch rect[class^="f-"]:hover, .sm-ch rect[class^="fg-"]:hover, .sm-ch circle[data-cx-pick]:hover { filter:brightness(1.18); }
+@media (hover: hover) { .sm-ch rect[class^="f-"]:hover, .sm-ch rect[class^="fg-"]:hover, .sm-ch circle[data-cx-pick]:hover { filter:brightness(1.18); } }
 .sm-spark .ln { stroke-linecap:round; }
 
 /* ---------- Giảm chuyển động / In ấn: tắt hết ---------- */

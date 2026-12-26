@@ -43,14 +43,14 @@ function isMobileDeviceUA() {
 /* App key → iframe src mapping */
 function mobIframeSrc(appKey) {
   const map = {
-    dashboard: '../modules/scoreboard/scoreboard-window.html?v=20261226-audited',
-    settings:  '../modules/settings/settings-window.html?v=20261226-audited',
-    students:  '../modules/seating/seating-window.html?v=20261226-audited',
-    profile:   '../modules/profile/profile-window.html?v=20261226-audited',
-    duty:      '../modules/duty/duty-window.html?v=20261226-audited',
-    summary:   '../modules/summary/summary-window.html?v=20261226-audited',
-    chat:      '../modules/chat/chat-window.html?v=20261226-audited',
-    admin:     '../modules/admin/admin-window.html?v=20261226-audited',
+    dashboard: '../modules/scoreboard/scoreboard-window.html?v=20261227-audited',
+    settings:  '../modules/settings/settings-window.html?v=20261227-audited',
+    students:  '../modules/seating/seating-window.html?v=20261227-audited',
+    profile:   '../modules/profile/profile-window.html?v=20261227-audited',
+    duty:      '../modules/duty/duty-window.html?v=20261227-audited',
+    summary:   '../modules/summary/summary-window.html?v=20261227-audited',
+    chat:      '../modules/chat/chat-window.html?v=20261227-audited',
+    admin:     '../modules/admin/admin-window.html?v=20261227-audited',
   };
   return map[appKey] || null;
 }

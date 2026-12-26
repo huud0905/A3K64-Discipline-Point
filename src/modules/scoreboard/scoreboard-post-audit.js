@@ -1304,7 +1304,7 @@ sót mục nào, không thêm chữ nào ngoài JSON, đúng định dạng:
   box-shadow: 0 6px 18px rgba(217,119,6,.35);
   cursor: pointer; animation: a3AuditPop .3s ease both;
 }
-.a3-audit-badge:hover { filter: brightness(1.08); }
+@media (hover: hover) { .a3-audit-badge:hover { filter: brightness(1.08); } }
 .a3-audit-badge-icon { font-size: 15px; }
 .a3-audit-badge-calm {
   background: linear-gradient(135deg, #334155, #1e293b);
@@ -1355,7 +1355,7 @@ sót mục nào, không thêm chữ nào ngoài JSON, đúng định dạng:
   border-bottom: 1px solid rgba(148,163,184,.14); flex-shrink: 0;
 }
 .a3-audit-close { background: transparent; border: 0; color: var(--text-dim,#94a3b8); cursor: pointer; font-size: 13px; padding: 2px 6px; }
-.a3-audit-close:hover { color: var(--text,#f8fafc); }
+@media (hover: hover) { .a3-audit-close:hover { color: var(--text,#f8fafc); } }
 .a3-audit-panel-body { overflow-y: auto; padding: 6px 10px; }
 .a3-audit-empty { padding: 16px 4px; text-align: center; color: var(--text-dim,#94a3b8); font-size: 12.5px; }
 
@@ -1381,19 +1381,19 @@ sót mục nào, không thêm chữ nào ngoài JSON, đúng định dạng:
 }
 .a3-audit-apply { background: var(--accent, #2563eb); color: #fff; }
 .a3-audit-apply:disabled { opacity: .5; cursor: not-allowed; }
-.a3-audit-apply:hover:not(:disabled) { filter: brightness(1.1); }
+@media (hover: hover) { .a3-audit-apply:hover:not(:disabled) { filter: brightness(1.1); } }
 .a3-audit-skip { background: rgba(148,163,184,.14); color: var(--text,#f8fafc); }
-.a3-audit-skip:hover:not(:disabled) { background: rgba(148,163,184,.24); }
+@media (hover: hover) { .a3-audit-skip:hover:not(:disabled) { background: rgba(148,163,184,.24); } }
 .a3-audit-undo { background: rgba(217,119,6,.16); color: #fbbf24; }
 .a3-audit-undo:disabled { opacity: .5; cursor: not-allowed; }
-.a3-audit-undo:hover:not(:disabled) { background: rgba(217,119,6,.28); }
+@media (hover: hover) { .a3-audit-undo:hover:not(:disabled) { background: rgba(217,119,6,.28); } }
 
 .a3-audit-panel-foot { padding: 8px 10px; border-top: 1px solid rgba(148,163,184,.14); flex-shrink: 0; }
 .a3-audit-panel-foot button {
   width: 100%; height: 30px; border-radius: 8px; border: 1px solid rgba(148,163,184,.24);
   background: transparent; color: var(--text-dim,#94a3b8); font-size: 11.5px; cursor: pointer;
 }
-.a3-audit-panel-foot button:hover { color: var(--text,#f8fafc); border-color: rgba(148,163,184,.4); }
+@media (hover: hover) { .a3-audit-panel-foot button:hover { color: var(--text,#f8fafc); border-color: rgba(148,163,184,.4); } }
 
 .a3-audit-week-tag {
   font-size: 10px; font-weight: 500; color: var(--text-dim,#94a3b8);
@@ -1426,9 +1426,9 @@ sót mục nào, không thêm chữ nào ngoài JSON, đúng định dạng:
   font-size: 14px; padding: 2px 5px; border-radius: 5px;
   transition: color .15s, background .15s;
 }
-.a3-audit-history-reload:hover {
+@media (hover: hover) { .a3-audit-history-reload:hover {
   color: var(--text,#f8fafc); background: rgba(148,163,184,.12);
-}
+} }
 
 @media (max-width: 480px) {
   #${ROOT_ID} { right: 10px; bottom: 10px; }
@@ -1441,11 +1441,11 @@ sót mục nào, không thêm chữ nào ngoài JSON, đúng định dạng:
   color: #0891b2;
   border-color: #06b6d433;
 }
-.toolbar-button.ai-scan:hover {
+@media (hover: hover) { .toolbar-button.ai-scan:hover {
   background: color-mix(in srgb, #06b6d4 26%, var(--bg-mid));
   box-shadow: 0 8px 20px #06b6d422;
   transform: translateY(-2px);
-}
+} }
 .toolbar-button.ai-scan.scanning {
   opacity: .7;
   cursor: default;

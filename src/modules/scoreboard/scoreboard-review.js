@@ -737,7 +737,7 @@ QUY TẮC:
   transition: background .14s ease, color .14s ease;
   flex-shrink: 0;
 }
-.a3rv-close-btn:hover { background: rgba(239,68,68,.14); color: #f87171; border-color: rgba(239,68,68,.28); }
+@media (hover: hover) { .a3rv-close-btn:hover { background: rgba(239,68,68,.14); color: #f87171; border-color: rgba(239,68,68,.28); } }
 
 /* ── Body (2 cột) ── */
 .a3rv-body {
@@ -818,10 +818,10 @@ QUY TẮC:
   transition: transform .14s ease, box-shadow .14s ease, background .14s ease;
   letter-spacing: .01em;
 }
-.a3rv-generate-btn:hover:not(:disabled):not(.disabled):not(.loading) {
+@media (hover: hover) { .a3rv-generate-btn:hover:not(:disabled):not(.disabled):not(.loading) {
   transform: translateY(-2px);
   box-shadow: 0 12px 32px rgba(124,58,237,.42);
-}
+} }
 .a3rv-generate-btn.disabled,
 .a3rv-generate-btn:disabled:not(.loading) {
   background: rgba(148,163,184,.1); box-shadow: none;
@@ -865,9 +865,9 @@ QUY TẮC:
   display: flex; align-items: center; gap: 5px;
   transition: background .12s ease, border-color .12s ease, color .12s ease;
 }
-.a3rv-action-btn:hover { background: var(--bg-tab-active, #101d30); color: var(--text, #f1f5f9); border-color: var(--accent, #2563eb); }
+@media (hover: hover) { .a3rv-action-btn:hover { background: var(--bg-tab-active, #101d30); color: var(--text, #f1f5f9); border-color: var(--accent, #2563eb); } }
 .a3rv-regen-btn { color: #c4b5fd !important; border-color: rgba(168,85,247,.3) !important; background: rgba(124,58,237,.1) !important; }
-.a3rv-regen-btn:hover { background: rgba(124,58,237,.2) !important; }
+@media (hover: hover) { .a3rv-regen-btn:hover { background: rgba(124,58,237,.2) !important; } }
 
 .a3rv-result-wrap { flex: 1; overflow-y: auto; padding: 20px 22px; }
 
@@ -916,11 +916,11 @@ QUY TẮC:
   border-color: rgba(167,139,250,.35) !important;
   background: rgba(109,40,217,.18) !important;
 }
-.toolbar-button.review:hover {
+@media (hover: hover) { .toolbar-button.review:hover {
   background: rgba(109,40,217,.3) !important;
   border-color: rgba(167,139,250,.55) !important;
   color: #ddd6fe !important;
-}
+} }
 
 /* Light theme adjustments */
 [data-theme="light"] .a3rv-modal { background: var(--bg-modal, #fff); }

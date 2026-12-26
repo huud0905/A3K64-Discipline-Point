@@ -87,7 +87,7 @@ html, body {
   cursor: pointer; text-align: center;
   transition: .16s ease;
 }
-.desktop-shortcut:hover { background: #111827; }
+@media (hover: hover) { .desktop-shortcut:hover { background: #111827; } }
 .desktop-shortcut-icon {
   width: 48px; height: 48px;
   margin: 0 auto 6px;
@@ -236,14 +236,14 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   width: 46px; border: 0; color: #e2e8f0;
   background: transparent; display: grid; place-items: center; cursor: pointer;
 }
-.window-actions button:hover { background: #172033; }
+@media (hover: hover) { .window-actions button:hover { background: #172033; } }
 .window-actions button svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
 .window-actions .btn-close {
   margin: 7px 8px 7px 0;
   width: 32px; height: 32px;
   border-radius: 9px; background: rgba(239,68,68,.92);
 }
-.window-actions .btn-close:hover { background: #dc2626; }
+@media (hover: hover) { .window-actions .btn-close:hover { background: #dc2626; } }
 
 /* Body / sidebar / content */
 .win-body {
@@ -285,7 +285,8 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   color: #dbeafe; background: transparent; cursor: pointer;
   text-align: left; transition: .16s ease;
 }
-.side-item.active, .side-item:hover { background: #111827; }
+.side-item.active { background: #111827; }
+@media (hover: hover) { .side-item:hover { background: #111827; } }
 .side-item.locked { opacity: .56; }
 .side-item-icon {
   width: 32px; height: 32px; border-radius: 11px;
@@ -421,7 +422,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 }
 .taskbar.align-left .task-center { justify-content: flex-start; }
 .taskbar.auto-hide { transform: translateX(-50%) translateY(calc(100% - 6px)); }
-.taskbar.auto-hide:hover { transform: translateX(-50%) translateY(0); }
+@media (hover: hover) { .taskbar.auto-hide:hover { transform: translateX(-50%) translateY(0); } }
 
 .task-left, .task-center, .task-right {
   display: flex; align-items: center; gap: 8px; min-width: 0;
@@ -451,7 +452,8 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   border-color: transparent;
 }
 .task-start svg { stroke: #fff; }
-.task-icon.active, .task-icon:hover, .task-start:hover { background: #172033; }
+.task-icon.active { background: #172033; }
+@media (hover: hover) { .task-icon:hover, .task-start:hover { background: #172033; } }
 
 /* Focus switch */
 .task-focus-switch {
@@ -464,7 +466,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   font: inherit; font-size: 12px; font-weight: 800;
   cursor: pointer; transition: .16s ease;
 }
-.task-focus-switch:hover { background: #172033; }
+@media (hover: hover) { .task-focus-switch:hover { background: #172033; } }
 .task-focus-switch.on {
   color: #fff; border-color: transparent;
   background: color-mix(in srgb, var(--desktop-accent) 82%, #0b1220);
@@ -545,7 +547,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   border: 0; border-radius: 18px; padding: 12px 8px;
   color: #f8fafc; background: transparent; cursor: pointer; text-align: center;
 }
-.start-app:hover { background: #111827; }
+@media (hover: hover) { .start-app:hover { background: #111827; } }
 .start-app-icon {
   width: 42px; height: 42px; margin: 0 auto 8px;
   border-radius: 14px; display: grid; place-items: center;
@@ -575,7 +577,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   color: #f8fafc; background: transparent;
   font: inherit; font-size: 13px; text-align: left; cursor: pointer;
 }
-.task-app-menu button:hover { background: #2a2a2a; }
+@media (hover: hover) { .task-app-menu button:hover { background: #2a2a2a; } }
 
 /* ---------- Toast ---------- */
 .toast {
@@ -601,7 +603,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
     linear-gradient(135deg, #eff6ff 0%, #f8fafc 52%, #e2e8f0 100%);
 }
 .win-root.theme-light .desktop-shortcut { color: #0f172a; }
-.win-root.theme-light .desktop-shortcut:hover { background: #e2e8f0; }
+@media (hover: hover) { .win-root.theme-light .desktop-shortcut:hover { background: #e2e8f0; } }
 .win-root.theme-light .desktop-shortcut span { text-shadow: 0 1px 8px rgba(255,255,255,.85); }
 .win-root.theme-light .win-empty-note,
 .win-root.theme-light .win-window,
@@ -610,7 +612,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 .win-root.theme-light .search-panel { color:#0f172a; border-color:#cbd5e1; background:#fff; }
 .win-root.theme-light .win-titlebar { color:#0f172a; border-bottom-color:#d7dee8; background:#f8fafc; }
 .win-root.theme-light .window-actions button { color:#334155; }
-.win-root.theme-light .window-actions button:hover { background:#e2e8f0; }
+@media (hover: hover) { .win-root.theme-light .window-actions button:hover { background:#e2e8f0; } }
 .win-root.theme-light .win-sidebar,
 .win-root.theme-light .win-content { background:#f1f5f9; }
 .win-root.theme-light .win-sidebar,
@@ -623,18 +625,14 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 .win-root.theme-light .stat-card,
 .win-root.theme-light .win-panel,
 .win-root.theme-light .task-focus-switch { color:#334155; border-color:#d7dee8; background:#fff; }
-.win-root.theme-light .task-focus-switch:hover { background:#e2e8f0; }
+@media (hover: hover) { .win-root.theme-light .task-focus-switch:hover { background:#e2e8f0; } }
 .win-root.theme-light .task-focus-switch.on { color:#fff; border-color:transparent; background:var(--desktop-accent); }
 .win-root.theme-light .task-icon,
 .win-root.theme-light .task-search,
 .win-root.theme-light .table-row,
 .win-root.theme-light .hero-chip { color:#0f172a; border-color:#d7dee8; background:#fff; }
-.win-root.theme-light .task-icon:hover,
-.win-root.theme-light .task-icon.active,
-.win-root.theme-light .task-start:hover,
-.win-root.theme-light .side-item:hover,
-.win-root.theme-light .side-item.active,
-.win-root.theme-light .start-app:hover { background:#e2e8f0; }
+.win-root.theme-light .task-icon.active, .win-root.theme-light .side-item.active { background:#e2e8f0; }
+@media (hover: hover) { .win-root.theme-light .task-icon:hover, .win-root.theme-light .task-start:hover, .win-root.theme-light .side-item:hover, .win-root.theme-light .start-app:hover { background:#e2e8f0; } }
 .win-root.theme-light .content-hero p,
 .win-root.theme-light .stat-note,
 .win-root.theme-light .panel-sub,
@@ -649,7 +647,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 .win-root.theme-light .logout-button { color:#991b1b; border-color:#fecaca; background:#fff1f2; }
 .win-root.theme-light .task-app-menu { color:#0f172a; border-color:#cbd5e1; background:#fff; }
 .win-root.theme-light .task-app-menu button { color:#0f172a; }
-.win-root.theme-light .task-app-menu button:hover { background:#e2e8f0; }
+@media (hover: hover) { .win-root.theme-light .task-app-menu button:hover { background:#e2e8f0; } }
 .win-root.theme-light .win-empty-note h1 { color:#0f172a; }
 .win-root.theme-light .win-empty-note p { color:#64748b; }
 .win-root.theme-light .task-icon.show-badge::before { box-shadow:0 0 0 2px #fff; }
@@ -696,11 +694,11 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   transition: .14s ease;
 }
 .task-snap-layout svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2; }
-.task-snap-layout:hover,
 .task-snap-layout.active { background: #172033; border-color: var(--desktop-accent); }
+@media (hover: hover) { .task-snap-layout:hover { background: #172033; border-color: var(--desktop-accent); } }
 .win-root.theme-light .task-snap-layout { color:#0f172a; border-color:#d7dee8; background:#fff; }
-.win-root.theme-light .task-snap-layout:hover,
 .win-root.theme-light .task-snap-layout.active { background:#e2e8f0; }
+@media (hover: hover) { .win-root.theme-light .task-snap-layout:hover { background:#e2e8f0; } }
 
 /* ---------- Snap Popover ---------- */
 .snap-popover {
@@ -768,7 +766,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   color: #94a3b8; background: #111827; cursor: pointer;
   transition: .14s ease; flex: 0 0 auto;
 }
-.snap-reset-btn:hover { background: #172033; color: #f8fafc; border-color: var(--desktop-accent); }
+@media (hover: hover) { .snap-reset-btn:hover { background: #172033; color: #f8fafc; border-color: var(--desktop-accent); } }
 
 .snap-presets {
   display: grid; grid-template-columns: repeat(3, 1fr);
@@ -795,10 +793,10 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   cursor: pointer;
   transition: background .12s ease, box-shadow .12s ease;
 }
-.snap-zone:hover {
+@media (hover: hover) { .snap-zone:hover {
   background: linear-gradient(135deg, #22c55e, #2563eb);
   box-shadow: 0 0 0 1px color-mix(in srgb, #2563eb 60%, #22c55e);
-}
+} }
 
 /* ---------- Snap Assist ---------- */
 /* Overlay shown after one window snaps, offering the remaining screen
@@ -852,7 +850,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px;
   transition: transform .2s ease, border-color .14s ease, background .14s ease, opacity .2s ease;
 }
-.snap-assist-thumb:hover  { border-color: var(--desktop-accent); background: #172033; transform: translateY(-2px) scale(1.02); }
+@media (hover: hover) { .snap-assist-thumb:hover { border-color: var(--desktop-accent); background: #172033; transform: translateY(-2px) scale(1.02); } }
 .snap-assist-thumb:active { transform: scale(.96); }
 /* Picked: card zooms slightly and fades out before the real window slides
    into the zone in its place (see pickSnapAssistWindow). */
@@ -867,7 +865,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 .win-root.theme-light .snap-popover { border-color:#cbd5e1; background:#fff; color:#0f172a; }
 .win-root.theme-light .snap-popover-header h3 { color:#0f172a; }
 .win-root.theme-light .snap-reset-btn { background:#f1f5f9; color:#475569; border-color:#d7dee8; }
-.win-root.theme-light .snap-reset-btn:hover { background:#e2e8f0; color:#0f172a; }
+@media (hover: hover) { .win-root.theme-light .snap-reset-btn:hover { background:#e2e8f0; color:#0f172a; } }
 .win-root.theme-light .snap-preset { background:#f8fafc; border-color:#d7dee8; }
 .win-root.theme-light .snap-preset-icon { background:#e2e8f0; border-color:#cbd5e1; }
 .win-root.theme-light .snap-zone { background:#cbd5e1; }
@@ -918,10 +916,10 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 .tv-peek-desk.active .tv-peek-thumb {
   border-color: var(--desktop-accent, #2563eb);
 }
-.tv-peek-desk:hover .tv-peek-thumb {
+@media (hover: hover) { .tv-peek-desk:hover .tv-peek-thumb {
   border-color: rgba(255,255,255,0.4);
   transform: scale(1.03);
-}
+} }
 .tv-peek-thumb-label {
   font-size: 10px;
   color: rgba(255,255,255,0.6);
@@ -938,9 +936,9 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   justify-content: center;
   align-items: center;
 }
-.tv-peek-new .tv-peek-thumb:hover {
+@media (hover: hover) { .tv-peek-new .tv-peek-thumb:hover {
   background: rgba(255,255,255,0.1);
-}
+} }
 
 /* ---- Full Overlay ---- */
 .tv-overlay {
@@ -985,11 +983,11 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   cursor: pointer;
   transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s, opacity 0.15s;
 }
-.tv-win-thumb:hover {
+@media (hover: hover) { .tv-win-thumb:hover {
   border-color: rgba(255,255,255,0.4);
   transform: translateY(-4px);
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-}
+} }
 .tv-win-thumb.active {
   border-color: var(--desktop-accent, #2563eb);
   box-shadow: 0 0 0 2px rgba(37,99,235,0.35);
@@ -1025,7 +1023,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   flex: 0 0 auto;
   transition: color 0.12s, background 0.12s;
 }
-.tv-win-close:hover { color: #f87171; background: rgba(248,113,113,0.15); }
+@media (hover: hover) { .tv-win-close:hover { color: #f87171; background: rgba(248,113,113,0.15); } }
 .tv-win-body {
   height: 130px;
   display: flex;
@@ -1077,11 +1075,11 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   border-color: var(--desktop-accent, #2563eb);
   box-shadow: 0 0 0 2px rgba(37,99,235,0.4), 0 4px 20px rgba(0,0,0,0.4);
 }
-.tv-desk-thumb:hover .tv-desk-preview {
+@media (hover: hover) { .tv-desk-thumb:hover .tv-desk-preview {
   border-color: rgba(255,255,255,0.35);
   transform: translateY(-4px);
   box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-}
+} }
 .tv-desk-preview-label {
   font-size: 11px;
   color: rgba(255,255,255,0.3);
@@ -1117,10 +1115,10 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 .tv-desk-thumb:hover .tv-desk-close {
   display: inline-flex;
 }
-.tv-desk-close:hover {
+@media (hover: hover) { .tv-desk-close:hover {
   color: #f87171;
   background: rgba(248,113,113,0.15);
-}
+} }
 
 /* Rename input */
 .tv-rename-input {
@@ -1157,18 +1155,18 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   transition: background 0.15s, border-color 0.15s, transform 0.15s;
   font-weight: 200;
 }
-.tv-new-desk:hover .tv-new-icon {
+@media (hover: hover) { .tv-new-desk:hover .tv-new-icon {
   background: rgba(255,255,255,0.09);
   border-color: rgba(255,255,255,0.35);
   transform: translateY(-4px);
-}
+} }
 .tv-new-desk > span {
   font-size: 12px;
   color: rgba(255,255,255,0.5);
 }
-.tv-new-desk:hover > span {
+@media (hover: hover) { .tv-new-desk:hover > span {
   color: #fff;
-}
+} }
 
 /* Light theme overrides */
 .win-root.theme-light .tv-peek {
@@ -1227,7 +1225,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   min-width: 72px;
   height: 100%;
 }
-.task-clock-wrap:hover { background: rgba(255,255,255,.06); }
+@media (hover: hover) { .task-clock-wrap:hover { background: rgba(255,255,255,.06); } }
 
 /* ── Bell button ── */
 .task-notif-bell {
@@ -1242,8 +1240,8 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   cursor: pointer;
   transition: background .15s, border-color .15s;
 }
-.task-notif-bell:hover,
 .task-notif-bell.panel-open { background: #172033; }
+@media (hover: hover) { .task-notif-bell:hover { background: #172033; } }
 .task-notif-bell.has-unread { border-color: color-mix(in srgb, var(--desktop-accent) 60%, #273244); }
 .task-notif-bell svg { width:17px; height:17px; stroke:currentColor; fill:none; stroke-width:2; }
 
@@ -1309,7 +1307,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   border-radius: 6px;
   transition: background .13s;
 }
-.np-clear-all:hover { background: rgba(255,255,255,.07); }
+@media (hover: hover) { .np-clear-all:hover { background: rgba(255,255,255,.07); } }
 
 /* Body / scroll */
 .np-body {
@@ -1340,9 +1338,9 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   cursor: default;
 }
 .np-item:last-child { border-bottom: none; }
-.np-item:hover { background: rgba(255,255,255,.04); }
+@media (hover: hover) { .np-item:hover { background: rgba(255,255,255,.04); } }
 .np-item.unread { background: rgba(37,99,235,.06); }
-.np-item.unread:hover { background: rgba(37,99,235,.10); }
+@media (hover: hover) { .np-item.unread:hover { background: rgba(37,99,235,.10); } }
 
 .np-item-header {
   display: flex;
@@ -1379,8 +1377,8 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
   border-color: rgba(0,0,0,.12);
   color: #0f172a;
 }
-.win-root.theme-light .task-notif-bell:hover { background: rgba(255,255,255,.9); }
-.win-root.theme-light .task-clock-wrap:hover { background: rgba(0,0,0,.05); }
+@media (hover: hover) { .win-root.theme-light .task-notif-bell:hover { background: rgba(255,255,255,.9); } }
+@media (hover: hover) { .win-root.theme-light .task-clock-wrap:hover { background: rgba(0,0,0,.05); } }
 
 .win-root.theme-light #notif-panel {
   background: #f8fafc;
@@ -1390,7 +1388,7 @@ body.win-interacting .win-embed-frame { pointer-events: none; }
 .win-root.theme-light .np-header { border-color: #e2e8f0; }
 .win-root.theme-light .np-title { color: #0f172a; }
 .win-root.theme-light .np-item { border-color: #e9eff6; }
-.win-root.theme-light .np-item:hover { background: rgba(0,0,0,.03); }
+@media (hover: hover) { .win-root.theme-light .np-item:hover { background: rgba(0,0,0,.03); } }
 .win-root.theme-light .np-item.unread { background: color-mix(in srgb, var(--desktop-accent) 6%, transparent); }
 .win-root.theme-light .np-item-app { color: #0f172a; }
 .win-root.theme-light .np-item-body { color: #475569; }

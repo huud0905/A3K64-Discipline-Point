@@ -83,7 +83,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   border-radius:10px; box-shadow:0 1px 2px var(--shadow);
   transition:border-color .14s, box-shadow .14s;
 }
-.da-week-nav:hover { border-color:color-mix(in srgb, var(--accent) 45%, var(--border)); }
+@media (hover: hover) { .da-week-nav:hover { border-color:color-mix(in srgb, var(--accent) 45%, var(--border)); } }
 .da-week-nav::before {
   content:"📅"; font-size:13px; pointer-events:none;
   padding-left:11px; display:flex; align-items:center; opacity:.85;
@@ -96,7 +96,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7' viewBox='0 0 11 7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' stroke='%2394a3b8' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat:no-repeat; background-position:right 10px center;
 }
-.da-week-select:hover { color:var(--accent); }
+@media (hover: hover) { .da-week-select:hover { color:var(--accent); } }
 .da-week-nav:focus-within {
   border-color:var(--accent);
   box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
@@ -109,7 +109,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   font-size:16px; display:flex; align-items:center; justify-content:center;
   transition:background .14s, color .14s, transform .1s;
 }
-.da-icon-btn:hover { background:var(--hover); color:var(--text); }
+@media (hover: hover) { .da-icon-btn:hover { background:var(--hover); color:var(--text); } }
 .da-icon-btn:active { transform:scale(.92); }
 
 /* ── Tabs (segmented control) ── */
@@ -128,7 +128,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   color:var(--text); background:var(--a3-accent-soft);
   box-shadow:0 1px 4px var(--shadow), 0 0 0 1px var(--a3-accent-border);
 }
-.da-tab:hover:not(.active) { color:var(--text-2); }
+@media (hover: hover) { .da-tab:hover:not(.active) { color:var(--text-2); } }
 .da-tab-badge {
   display:inline-flex; align-items:center; justify-content:center;
   background:var(--danger); color:#fff; border-radius:999px;
@@ -148,17 +148,17 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   padding:6px 12px; font-size:12.5px; font-weight:600; cursor:pointer; font-family:inherit;
   transition:background .14s, border-color .14s, transform .1s, box-shadow .14s; white-space:nowrap;
 }
-.da-btn:hover { background:var(--hover); }
+@media (hover: hover) { .da-btn:hover { background:var(--hover); } }
 .da-btn:active { transform:scale(.97); }
 .da-btn.primary {
   background:var(--a3-accent); border-color:var(--a3-accent); color:var(--a3-accent-contrast);
   box-shadow:0 2px 8px var(--a3-accent-border);
 }
-.da-btn.primary:hover { background:var(--a3-accent-hover); }
+@media (hover: hover) { .da-btn.primary:hover { background:var(--a3-accent-hover); } }
 .da-btn:disabled { opacity:.45; cursor:not-allowed; transform:none; }
 .da-btn.sm { padding:4px 8px; font-size:11.5px; border-radius:7px; }
 .da-btn.danger { border-color:var(--danger); color:var(--danger); }
-.da-btn.danger:hover { background:color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+@media (hover: hover) { .da-btn.danger:hover { background:color-mix(in srgb, var(--danger) 12%, var(--surface)); } }
 
 .da-loading { padding:48px; text-align:center; color:var(--text-3); font-size:13.5px; }
 .da-error   { padding:32px; text-align:center; color:var(--danger);  font-size:13.5px; }
@@ -223,7 +223,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   box-shadow:0 2px 10px var(--shadow);
   transition:box-shadow .16s, border-color .16s;
 }
-.dt-session:hover { box-shadow:0 6px 20px var(--shadow); border-color:var(--border-s); }
+@media (hover: hover) { .dt-session:hover { box-shadow:0 6px 20px var(--shadow); border-color:var(--border-s); } }
 .dt-session-head {
   display:flex; align-items:center; gap:10px; padding:12px 14px 10px;
   border-bottom:1px solid var(--border-s);
@@ -245,7 +245,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   border-bottom:1px solid var(--border-s); transition:background .1s;
 }
 .dt-task:last-child { border-bottom:none; }
-.dt-task:hover { background:var(--hover); }
+@media (hover: hover) { .dt-task:hover { background:var(--hover); } }
 
 /* Nút tròn done */
 .dt-check {
@@ -255,7 +255,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   font-size:12px; font-weight:900; color:transparent; margin-top:1px;
   transition:background .15s, border-color .15s, color .15s, transform .12s;
 }
-.dt-check:hover  { border-color:var(--accent); transform:scale(1.06); }
+@media (hover: hover) { .dt-check:hover { border-color:var(--accent); transform:scale(1.06); } }
 .dt-check.checked {
   background:var(--good); border-color:var(--good); color:var(--bg);
   box-shadow:0 0 0 3px color-mix(in srgb, var(--good) 18%, transparent);
@@ -287,7 +287,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   color:var(--text-3); cursor:pointer; font-size:16px; line-height:1;
   display:flex; align-items:center; justify-content:center; margin-top:-2px;
 }
-.dt-kebab-btn:hover { background:var(--hover); color:var(--text); }
+@media (hover: hover) { .dt-kebab-btn:hover { background:var(--hover); color:var(--text); } }
 .dt-kebab-menu {
   position:absolute; right:0; top:calc(100% + 4px); z-index:40; min-width:160px;
   background:var(--surface); border:1px solid var(--border); border-radius:11px;
@@ -298,9 +298,9 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   color:var(--text); font-family:inherit; font-size:12.5px; font-weight:600;
   padding:7px 10px; border-radius:8px; cursor:pointer;
 }
-.dt-kebab-menu button:hover { background:var(--hover); }
+@media (hover: hover) { .dt-kebab-menu button:hover { background:var(--hover); } }
 .dt-kebab-menu button.del { color:var(--danger); }
-.dt-kebab-menu button.del:hover { background:color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+@media (hover: hover) { .dt-kebab-menu button.del:hover { background:color-mix(in srgb, var(--danger) 12%, var(--surface)); } }
 
 /* Inline edit form */
 .dt-edit-form {
@@ -476,7 +476,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   padding:9px 12px; font-size:13px; border-bottom:1px solid var(--border-s); vertical-align:top;
 }
 .dw-table tbody tr:last-child td { border-bottom:none; }
-.dw-table tbody tr:hover td { background:color-mix(in srgb, var(--accent) 5%, var(--surface)); }
+@media (hover: hover) { .dw-table tbody tr:hover td { background:color-mix(in srgb, var(--accent) 5%, var(--surface)); } }
 
 .dw-slot-cell { display:flex; align-items:center; gap:8px; }
 .dw-slot-badge {
@@ -497,7 +497,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   border-radius:6px; cursor:pointer; opacity:.4; transition:opacity .12s, background .12s, color .12s;
 }
 .dw-table td:hover .dw-cell-edit-btn, .dw-cell-edit-btn:focus-visible { opacity:1; }
-.dw-cell-edit-btn:hover { background:var(--hover); color:var(--text); border-color:var(--border-s); }
+@media (hover: hover) { .dw-cell-edit-btn:hover { background:var(--hover); color:var(--text); border-color:var(--border-s); } }
 .dw-empty-cell { font-size:11.5px; color:var(--text-3); font-style:italic; }
 
 /* v11 — Tên xếp theo flex-wrap: chip tự xuống dòng khi hết chỗ trong cột,
@@ -527,7 +527,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   background:transparent; color:var(--text-3); font-size:12px; line-height:1; cursor:pointer;
   transition:background .12s, color .12s;
 }
-.dw-chip-x:hover { background:color-mix(in srgb, var(--danger) 20%, transparent); color:var(--danger); }
+@media (hover: hover) { .dw-chip-x:hover { background:color-mix(in srgb, var(--danger) 20%, transparent); color:var(--danger); } }
 
 /* v10 — Hàng mở rộng chứa form sửa phân công ngay dưới ngày/buổi đang sửa */
 .dw-edit-row td { padding:10px 12px 14px; background:color-mix(in srgb, var(--accent) 4%, var(--surface)); }
@@ -562,7 +562,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   border-radius:9px; cursor:pointer; font-family:inherit;
   transition:color .14s, background .16s, box-shadow .16s;
 }
-.dm-subtab:hover:not(.active) { color:var(--text-2); }
+@media (hover: hover) { .dm-subtab:hover:not(.active) { color:var(--text-2); } }
 .dm-subtab.active { color:var(--text); background:var(--a3-accent-soft); box-shadow:0 1px 4px var(--shadow), 0 0 0 1px var(--a3-accent-border); }
 .dm-subtab.danger.active { color:var(--danger); }
 .dm-subtab-badge {
@@ -593,7 +593,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   background:var(--surface); border:1px solid var(--border); border-radius:13px;
   box-shadow:0 1px 4px var(--shadow); transition:box-shadow .14s;
 }
-.dm-debt-row:hover { box-shadow:0 3px 12px var(--shadow); }
+@media (hover: hover) { .dm-debt-row:hover { box-shadow:0 3px 12px var(--shadow); } }
 .dm-debt-info { flex:1; min-width:0; }
 .dm-debt-name { font-size:13px; font-weight:700; }
 .dm-debt-meta { font-size:12px; color:var(--text-3); margin-top:2px; }
@@ -634,13 +634,13 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
   background:var(--surface); border:1px solid var(--border); border-radius:13px; overflow:hidden;
   box-shadow:0 1px 4px var(--shadow); transition:box-shadow .14s;
 }
-.dm-accordion:hover { box-shadow:0 3px 12px var(--shadow); }
+@media (hover: hover) { .dm-accordion:hover { box-shadow:0 3px 12px var(--shadow); } }
 .dm-accordion-head {
   display:flex; align-items:center; gap:8px; padding:11px 14px;
   background:transparent; border:none; cursor:pointer; font-family:inherit;
   color:var(--text); width:100%; text-align:left; transition:background .12s;
 }
-.dm-accordion-head:hover { background:var(--hover); }
+@media (hover: hover) { .dm-accordion-head:hover { background:var(--hover); } }
 .dm-accordion-icon { font-size:10px; color:var(--text-3); }
 .dm-accordion-label { font-size:13px; font-weight:700; flex:1; }
 .dm-accordion-sub { font-size:11px; color:var(--text-3); }
@@ -696,7 +696,7 @@ html, body { height:100%; margin:0; padding:0; overflow:hidden; background:var(-
 .dr-bar.good { fill:var(--good); }
 .dr-bar.warn { fill:var(--warn); }
 .dr-bar.bad  { fill:var(--danger); }
-.dr-bar:hover { opacity:.8; }
+@media (hover: hover) { .dr-bar:hover { opacity:.8; } }
 .dr-bar-val   { font-size:10.5px; font-weight:700; fill:var(--text-2); font-family:var(--font); }
 .dr-bar-label { font-size:10px; fill:var(--text-3); font-family:var(--font); }
 

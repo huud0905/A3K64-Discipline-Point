@@ -36,10 +36,11 @@ button{font-family:inherit}
 .ad-ind{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:10px;background:linear-gradient(135deg,var(--ad-acc),color-mix(in srgb,var(--ad-acc) 60%,#7c3aed));box-shadow:0 8px 20px -6px color-mix(in srgb,var(--ad-acc) 80%,transparent);opacity:0}
 .ad-ind.ready{opacity:1;transition:transform .5s var(--ad-spring),width .5s var(--ad-spring)}
 .ad-tab{position:relative;z-index:1;flex-shrink:0;overflow:hidden;display:flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--ad-mute);padding:7px 13px;border-radius:10px;font:600 13px Inter,system-ui;cursor:pointer;white-space:nowrap;transition:color .25s}
-.ad-tab:hover{color:var(--ad-text)}
+@media (hover: hover) { .ad-tab:hover {color:var(--ad-text)} }
 .ad-tab .ad-ic{transition:transform .35s var(--ad-spring)}
-.ad-tab:hover .ad-ic{transform:scale(1.18) rotate(-6deg)}
-.ad-tab.on,.ad-tab.on:hover{color:#fff}
+@media (hover: hover) { .ad-tab:hover .ad-ic {transform:scale(1.18) rotate(-6deg)} }
+.ad-tab.on {color:#fff}
+@media (hover: hover) { .ad-tab.on:hover {color:#fff} }
 .ad-live{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ad-mute);transition:opacity .3s,transform .3s var(--ad-ease)}
 .ad-live.away{opacity:0;transform:translateX(10px);pointer-events:none}
 .ad-dot{position:relative;width:8px;height:8px;border-radius:50%;background:var(--ad-ok)}
@@ -63,9 +64,9 @@ button{font-family:inherit}
 .ad-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
 .ad-stat{position:relative;overflow:hidden;padding:14px 16px;border-radius:16px;border:1px solid var(--ad-line);background:linear-gradient(160deg,var(--ad-card2),var(--ad-card));transition:transform .3s var(--ad-spring),border-color .25s,box-shadow .3s}
 .ad-stat::before,.ad-item::before{content:"";position:absolute;inset:0;background:radial-gradient(220px circle at var(--mx,-200px) var(--my,-200px),color-mix(in srgb,var(--ad-acc) 16%,transparent),transparent 70%);opacity:0;transition:opacity .3s;pointer-events:none}
-.ad-stat:hover,.ad-item:hover{border-color:color-mix(in srgb,var(--ad-acc) 50%,var(--ad-line))}
-.ad-stat:hover::before,.ad-item:hover::before{opacity:1}
-.ad-stat:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px color-mix(in srgb,var(--ad-acc) 55%,transparent)}
+@media (hover: hover) { .ad-stat:hover, .ad-item:hover {border-color:color-mix(in srgb,var(--ad-acc) 50%,var(--ad-line))} }
+@media (hover: hover) { .ad-stat:hover::before, .ad-item:hover::before {opacity:1} }
+@media (hover: hover) { .ad-stat:hover {transform:translateY(-3px);box-shadow:0 14px 30px -14px color-mix(in srgb,var(--ad-acc) 55%,transparent)} }
 .ad-stat>span{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ad-mute)}
 .ad-num{display:block;margin-top:6px;font-size:28px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .ad-num.p{color:var(--ad-ok)}.ad-num.m{color:var(--ad-bad)}
@@ -79,18 +80,18 @@ button{font-family:inherit}
 .ad-search:focus-within svg{color:var(--ad-acc)}
 .ad-search .ad-in{width:100%;padding-left:36px}
 .ad-in,.ad-sel{background:color-mix(in srgb,var(--ad-card) 90%,transparent);color:var(--ad-text);border:1px solid var(--ad-line);border-radius:12px;padding:9px 12px;font:500 13px Inter,system-ui;min-width:0;transition:border-color .2s,box-shadow .25s,background .2s}
-.ad-in:hover,.ad-sel:hover{border-color:color-mix(in srgb,var(--ad-acc) 40%,var(--ad-line))}
+@media (hover: hover) { .ad-in:hover, .ad-sel:hover {border-color:color-mix(in srgb,var(--ad-acc) 40%,var(--ad-line))} }
 .ad-in:focus,.ad-sel:focus{outline:0;border-color:var(--ad-acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--ad-acc) 22%,transparent)}
 .ad-in:disabled{opacity:.55}
 .ad-btn,.ad-mini{position:relative;overflow:hidden;cursor:pointer}
 .ad-btn{display:inline-flex;align-items:center;justify-content:center;border:0;background:linear-gradient(135deg,var(--ad-acc),color-mix(in srgb,var(--ad-acc) 62%,#7c3aed));color:#fff;padding:9px 16px;border-radius:12px;font:700 13px Inter,system-ui;box-shadow:0 8px 20px -8px color-mix(in srgb,var(--ad-acc) 90%,transparent);transition:transform .25s var(--ad-spring),box-shadow .25s,filter .2s}
 .ad-btn .ad-ic{margin-right:6px;width:15px;height:15px;transition:transform .35s var(--ad-spring)}
-.ad-btn:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 14px 26px -10px color-mix(in srgb,var(--ad-acc) 95%,transparent)}
-.ad-btn:hover .ad-ic{transform:rotate(90deg) scale(1.1)}
+@media (hover: hover) { .ad-btn:hover {transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 14px 26px -10px color-mix(in srgb,var(--ad-acc) 95%,transparent)} }
+@media (hover: hover) { .ad-btn:hover .ad-ic {transform:rotate(90deg) scale(1.1)} }
 .ad-btn:active{transform:scale(.95)}
 .ad-btn:disabled{opacity:.7;cursor:progress;transform:none}
 .ad-btn.ghost{background:transparent;color:var(--ad-text);border:1px solid var(--ad-line);box-shadow:none}
-.ad-btn.ghost:hover{border-color:var(--ad-acc)}
+@media (hover: hover) { .ad-btn.ghost:hover {border-color:var(--ad-acc)} }
 .ad-btn.danger{background:linear-gradient(135deg,#ef4444,#be123c);box-shadow:0 8px 20px -8px rgba(239,68,68,.8)}
 .ad-rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.35);transform:scale(0);animation:adRip .6s ease-out forwards;pointer-events:none}
 .ad-tab .ad-rip,.ad-mini .ad-rip,.ad-btn.ghost .ad-rip{background:color-mix(in srgb,var(--ad-acc) 35%,transparent)}
@@ -106,7 +107,7 @@ button{font-family:inherit}
 .ad-tbl tr:last-child td{border-bottom:0}
 .ad-tbl:not(.still) tbody tr{animation:adUp .45s var(--ad-ease) both;animation-delay:calc(var(--i,0)*24ms)}
 .ad-tbl tbody tr{transition:background .2s,box-shadow .25s}
-.ad-tbl tbody tr:hover{background:color-mix(in srgb,var(--ad-acc) 9%,transparent);box-shadow:inset 3px 0 0 var(--ad-acc)}
+@media (hover: hover) { .ad-tbl tbody tr:hover {background:color-mix(in srgb,var(--ad-acc) 9%,transparent);box-shadow:inset 3px 0 0 var(--ad-acc)} }
 .ad-tbl tbody tr.flash{animation:adRowFlash 1.8s ease-out both}
 .ad-tbl tbody tr.gone{animation:adGone .3s var(--ad-ease) forwards}
 @keyframes adRowFlash{0%{background:color-mix(in srgb,var(--ad-ok) 32%,transparent)}100%{background:transparent}}
@@ -114,8 +115,8 @@ button{font-family:inherit}
 .ad-act{text-align:right;white-space:nowrap}
 .ad-mini{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ad-line);background:transparent;color:var(--ad-text);border-radius:9px;padding:5px 10px;font:600 12px Inter,system-ui;margin-left:6px;transition:transform .25s var(--ad-spring),border-color .2s,color .2s,background .2s}
 .ad-mini .ad-ic{width:13px;height:13px}
-.ad-mini:hover{border-color:var(--ad-acc);color:var(--ad-acc);transform:translateY(-1px)}
-.ad-mini.d:hover{border-color:var(--ad-bad);color:var(--ad-bad);background:color-mix(in srgb,var(--ad-bad) 10%,transparent)}
+@media (hover: hover) { .ad-mini:hover {border-color:var(--ad-acc);color:var(--ad-acc);transform:translateY(-1px)} }
+@media (hover: hover) { .ad-mini.d:hover {border-color:var(--ad-bad);color:var(--ad-bad);background:color-mix(in srgb,var(--ad-bad) 10%,transparent)} }
 .ad-mini:active{transform:scale(.92)}
 @media (hover:hover){.ad-act{opacity:.4;transition:opacity .2s}.ad-tbl tr:hover .ad-act{opacity:1}}
 .ad-pill{--c:var(--ad-mute);display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
@@ -132,8 +133,8 @@ button{font-family:inherit}
 .ad-item>*{position:relative}
 .ad-item::after{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--bar,var(--ad-acc));transition:top .3s var(--ad-ease),bottom .3s var(--ad-ease)}
 .ad-item.p{--bar:var(--ad-ok)}.ad-item.m{--bar:var(--ad-bad)}
-.ad-item:hover{transform:translateY(-2px) translateX(2px);box-shadow:0 14px 28px -16px color-mix(in srgb,var(--bar,var(--ad-acc)) 60%,transparent)}
-.ad-item:hover::after{top:6px;bottom:6px}
+@media (hover: hover) { .ad-item:hover {transform:translateY(-2px) translateX(2px);box-shadow:0 14px 28px -16px color-mix(in srgb,var(--bar,var(--ad-acc)) 60%,transparent)} }
+@media (hover: hover) { .ad-item:hover::after {top:6px;bottom:6px} }
 .ad-item.enter{animation:adUp .55s var(--ad-ease) both;animation-delay:calc(var(--i,0)*34ms)}
 .ad-item.new{border-color:var(--ad-acc);animation:adNew .8s var(--ad-spring) both,adFlash 2.6s ease-out}
 @keyframes adNew{from{opacity:0;transform:translateY(-16px) scale(.96)}to{opacity:1;transform:none}}

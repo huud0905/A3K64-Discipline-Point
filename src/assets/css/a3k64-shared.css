@@ -134,21 +134,16 @@
   white-space: nowrap;
   transition: color .2s;
 }
-.a3k-tab:hover { color: var(--text, #f8fafc); }
+@media (hover: hover) { .a3k-tab:hover { color: var(--text, #f8fafc); } }
 [data-theme="light"] .a3k-tab,
 .theme-light .a3k-tab {
   color: var(--text-3, var(--muted, var(--text-muted, #475569)));
 }
-[data-theme="light"] .a3k-tab:hover,
-.theme-light .a3k-tab:hover {
+@media (hover: hover) { [data-theme="light"] .a3k-tab:hover, .theme-light .a3k-tab:hover {
   color: var(--text, #0f172a);
-}
-.a3k-tab.on,
-.a3k-tab.on:hover,
-[data-theme="light"] .a3k-tab.on,
-[data-theme="light"] .a3k-tab.on:hover,
-.theme-light .a3k-tab.on,
-.theme-light .a3k-tab.on:hover { color: #fff; }
+} }
+.a3k-tab.on, [data-theme="light"] .a3k-tab.on, .theme-light .a3k-tab.on { color: #fff; }
+@media (hover: hover) { .a3k-tab.on:hover, [data-theme="light"] .a3k-tab.on:hover, .theme-light .a3k-tab.on:hover { color: #fff; } }
 
 /* ── Gradient primary buttons ─────────────────────────────── */
 /* Tự động áp cho mọi .primary button, seat-btn-save, create-week */
@@ -170,15 +165,12 @@
     filter    var(--a3k-dur),
     box-shadow var(--a3k-dur) !important;
 }
-.da-btn.primary:hover:not(:disabled),
-.sm-btn.primary:hover:not(:disabled),
-.create-week-button:hover:not(:disabled),
-.a3k-btn-grad:hover:not(:disabled) {
+@media (hover: hover) { .da-btn.primary:hover:not(:disabled), .sm-btn.primary:hover:not(:disabled), .create-week-button:hover:not(:disabled), .a3k-btn-grad:hover:not(:disabled) {
   filter: brightness(1.1) !important;
   transform: translateY(-1px) !important;
   box-shadow:
     0 12px 28px -10px color-mix(in srgb, var(--accent, #14b8a6) 90%, transparent) !important;
-}
+} }
 .da-btn.primary:active,
 .sm-btn.primary:active,
 .create-week-button:active,
@@ -200,15 +192,13 @@
     filter    var(--a3k-dur),
     box-shadow var(--a3k-dur);
 }
-.seat-tools button.primary:hover:not(:disabled),
-.seat-btn-save:hover:not(:disabled),
-.seat-btn-edit.active:hover:not(:disabled) {
+@media (hover: hover) { .seat-tools button.primary:hover:not(:disabled), .seat-btn-save:hover:not(:disabled), .seat-btn-edit.active:hover:not(:disabled) {
   background: var(--a3-accent-hover, var(--a3-accent, var(--seat-accent, #14b8a6)));
   border-color: var(--a3-accent-hover, var(--a3-accent, var(--seat-accent, #14b8a6)));
   transform: translateY(-1px);
   box-shadow:
     0 12px 28px -10px color-mix(in srgb, var(--a3-accent, var(--seat-accent, #14b8a6)) 90%, transparent);
-}
+} }
 .seat-tools button.primary:active,
 .seat-btn-save:active {
   transform: scale(.98) translateY(0);
@@ -225,15 +215,13 @@
     transform var(--a3k-dur) var(--a3k-ease),
     box-shadow var(--a3k-dur) !important;
 }
-.da-btn:not(.primary):not(.danger):not(:disabled):hover,
-.sm-btn:not(.primary):not(:disabled):hover,
-.seat-tools button:not(.primary):not(.seat-btn-save):not(.seat-btn-edit):not(#btn-publish):not(#btn-random):not(:disabled):hover {
+@media (hover: hover) { .da-btn:not(.primary):not(.danger):not(:disabled):hover, .sm-btn:not(.primary):not(:disabled):hover, .seat-tools button:not(.primary):not(.seat-btn-save):not(.seat-btn-edit):not(#btn-publish):not(#btn-random):not(:disabled):hover {
   transform: translateY(-1px) !important;
   border-color:
     color-mix(in srgb, var(--a3-accent, var(--accent, #14b8a6)) 38%,
     var(--border, #263244)) !important;
   box-shadow: 0 4px 12px -6px rgba(0,0,0,.3) !important;
-}
+} }
 
 .da-btn:not(.primary):not(.danger):not(:disabled):active,
 .sm-btn:not(.primary):not(:disabled):active,
@@ -300,13 +288,13 @@
   transition: opacity .3s;
   pointer-events: none;
 }
-.a3k-card:hover::before { opacity: 1; }
-.a3k-card:hover {
+@media (hover: hover) { .a3k-card:hover::before { opacity: 1; } }
+@media (hover: hover) { .a3k-card:hover {
   border-color:
     color-mix(in srgb, var(--accent, #14b8a6) 42%, var(--border, #263244)) !important;
   transform: translateY(-1px);
   box-shadow: 0 12px 28px -14px color-mix(in srgb, var(--accent, #14b8a6) 50%, transparent);
-}
+} }
 .a3k-card:active {
   transform: scale(.98);
 }
@@ -383,9 +371,9 @@
   background: color-mix(in srgb, var(--accent, var(--desktop-accent, #14b8a6)) 38%, transparent);
   border-radius: 999px;
 }
-*::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) { *::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--accent, var(--desktop-accent, #14b8a6)) 68%, transparent);
-}
+} }
 *::-webkit-scrollbar-corner { background: transparent; }
 
 /* ── Focus ring đồng bộ accent ───────────────────────────── */

@@ -1,0 +1,36 @@
+/* ============================================================
+   Màn cảm ứng (điện thoại, máy tính bảng). Máy tính dùng chuột
+   không bị ảnh hưởng. File này phải được nạp SAU các CSS khác.
+   iOS chỉ áp :active khi trang có lắng nghe chạm, nên mỗi <body>
+   có sẵn thuộc tính ontouchstart="".
+   ============================================================ */
+@media (pointer: coarse) {
+  /* iPhone tự phóng to trang khi chạm vào ô chữ nhỏ hơn 16px */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Chữ gợi ý nhỏ hơn cho đỡ bị cắt; không ảnh hưởng chuyện phóng to */
+  input::placeholder,
+  textarea::placeholder {
+    font-size: 14px;
+  }
+
+  /* Bỏ độ trễ chờ chạm đúp. :where() để CSS của từng màn vẫn đè được (vd kéo thả) */
+  :where(button, a[href], [role="button"], [role="tab"], [role="menuitem"], summary, label[for], input, select) {
+    touch-action: manipulation;
+  }
+
+  /* Thay ô xám mặc định bằng phản hồi nhấn; chỉ với những thứ có :active bên dưới */
+  :where(button, [role="button"], [role="tab"], [role="menuitem"], summary) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Dùng scale (không phải transform) để không phá vị trí của nút đang dịch bằng transform */
+  :where(button, [role="button"], [role="tab"], [role="menuitem"], summary):where(:not(:disabled)):active {
+    scale: 0.97;
+    filter: brightness(0.88);
+  }
+}

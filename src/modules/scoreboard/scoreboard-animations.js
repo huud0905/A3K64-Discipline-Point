@@ -78,11 +78,11 @@
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
               box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
-.podium-card:hover {
+@media (hover: hover) { .podium-card:hover {
   animation: none !important;
   transform: translateY(-1px) !important;
   box-shadow: 0 12px 24px rgba(0,0,0,.12) !important;
-}
+} }
 .podium-card:active {
   animation: none !important;
   transform: scale(.98) !important;
@@ -179,9 +179,9 @@
   transition: background-color 0.14s ease;
   cursor: pointer;
 }
-.score-table tbody tr:hover {
+@media (hover: hover) { .score-table tbody tr:hover {
   background-color: rgba(255,255,255,.035) !important;
-}
+} }
 
 /* ─── 5. SKELETON LOADING ─────────────────────────────────── */
 
@@ -271,9 +271,9 @@
   animation: a3SkeletonShimmer 1.5s ease-in-out infinite;
 }
 
-[data-theme="light"] .score-table tbody tr:hover {
+@media (hover: hover) { [data-theme="light"] .score-table tbody tr:hover {
   background-color: rgba(0,0,0,.025) !important;
-}
+} }
 `;
   document.head.appendChild(style);
 })();

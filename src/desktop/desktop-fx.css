@@ -78,11 +78,11 @@
   font-size: 13px;
   transition: background .16s ease, border-color .16s ease, transform .2s var(--fx-spring);
 }
-.iframe-retry-btn:hover {
+@media (hover: hover) { .iframe-retry-btn:hover {
   background: color-mix(in srgb, var(--desktop-accent) 15%, var(--panel-bg));
   border-color: var(--desktop-accent);
   transform: scale(1.04);
-}
+} }
 .iframe-retry-btn:active {
   transform: scale(.98);
   transition-duration: .1s;
@@ -100,21 +100,21 @@
 .desktop-shortcut:nth-child(7)  { animation-delay: .21s; }
 .desktop-shortcut:nth-child(n+8){ animation-delay: .24s; }
 .desktop-shortcut { transition: background .18s ease, transform .22s var(--fx-out), box-shadow .22s ease; }
-.desktop-shortcut:hover  { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0,0,0,.35); }
+@media (hover: hover) { .desktop-shortcut:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(0,0,0,.35); } }
 .desktop-shortcut:active { transform: scale(.98); transition-duration: .1s; }
 .desktop-shortcut-icon svg { transition: transform .28s var(--fx-spring), filter .28s ease; }
-.desktop-shortcut:hover .desktop-shortcut-icon svg {
+@media (hover: hover) { .desktop-shortcut:hover .desktop-shortcut-icon svg {
   transform: scale(1.14) rotate(-4deg);
   filter: drop-shadow(0 10px 22px color-mix(in srgb, var(--desktop-accent) 60%, transparent));
-}
+} }
 
 /* ---- Taskbar: icon nảy lên khi hover, nhấn xuống khi bấm ---- */
 .task-icon, .task-start { transition: background .16s ease, transform .22s var(--fx-spring), box-shadow .22s ease, border-color .16s ease; }
-.task-icon:hover, .task-start:hover { transform: translateY(-3px) scale(1.08); box-shadow: 0 8px 18px rgba(0,0,0,.35); }
+@media (hover: hover) { .task-icon:hover, .task-start:hover { transform: translateY(-3px) scale(1.08); box-shadow: 0 8px 18px rgba(0,0,0,.35); } }
 .task-icon:active, .task-start:active { transform: scale(.98); transition-duration: .1s; }
-.task-start:hover { box-shadow: 0 8px 22px color-mix(in srgb, var(--desktop-accent) 45%, transparent); }
+@media (hover: hover) { .task-start:hover { box-shadow: 0 8px 22px color-mix(in srgb, var(--desktop-accent) 45%, transparent); } }
 .task-start svg { transition: transform .35s var(--fx-spring); }
-.task-start:hover svg { transform: rotate(90deg) scale(1.1); }
+@media (hover: hover) { .task-start:hover svg { transform: rotate(90deg) scale(1.1); } }
 @keyframes fxRunPulse { 0%,100% { opacity:.75; } 50% { opacity:1; } }
 .task-icon.active.running-app { animation: fxRunPulse 2.4s ease-in-out infinite; }
 
@@ -124,11 +124,11 @@
 
 /* ---- Nút thu nhỏ / phóng to / đóng trên thanh tiêu đề ---- */
 .window-actions button { transition: background .16s ease, transform .2s var(--fx-spring), color .16s ease; }
-.window-actions button:hover  { transform: scale(1.14); }
+@media (hover: hover) { .window-actions button:hover { transform: scale(1.14); } }
 .window-actions button:active { transform: scale(.98); transition-duration: .1s; }
 .window-actions button svg { transition: transform .3s var(--fx-spring); }
-.window-actions .btn-close:hover svg { transform: rotate(90deg); }
-.window-actions button[title="Thu nhỏ"]:hover svg { transform: translateY(2px); }
+@media (hover: hover) { .window-actions .btn-close:hover svg { transform: rotate(90deg); } }
+@media (hover: hover) { .window-actions button[title="Thu nhỏ"]:hover svg { transform: translateY(2px); } }
 
 /* ---- Ghi chú trống giữa màn hình: hiện dần + icon trôi nhẹ ---- */
 @keyframes fxNoteIn { from { opacity:0; translate:0 18px; scale:.96; } to { opacity:1; translate:0 0; scale:1; } }

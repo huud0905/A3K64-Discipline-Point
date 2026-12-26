@@ -2467,7 +2467,7 @@ function _postProcessResults(list, rawText) {
   color: var(--text-muted); display: grid; place-items: center; cursor: pointer;
   transition: all .14s ease; flex-shrink: 0;
 }
-.ai-close-btn:hover { background: rgba(239,68,68,.14); color: #f87171; border-color: rgba(239,68,68,.3); }
+@media (hover: hover) { .ai-close-btn:hover { background: rgba(239,68,68,.14); color: #f87171; border-color: rgba(239,68,68,.3); } }
 
 /* ── Body ── */
 .ai-body {
@@ -2523,7 +2523,7 @@ function _postProcessResults(list, rawText) {
   font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 2px 6px;
   border-radius: 6px; transition: color .12s ease, background .12s ease;
 }
-.ai-clear-btn:hover { color: #f87171; background: rgba(239,68,68,.1); }
+@media (hover: hover) { .ai-clear-btn:hover { color: #f87171; background: rgba(239,68,68,.1); } }
 
 .ai-analyze-btn {
   width: 100%; height: 48px;
@@ -2534,10 +2534,10 @@ function _postProcessResults(list, rawText) {
   box-shadow: 0 4px 24px color-mix(in srgb, var(--accent) 34%, transparent);
   transition: transform .15s ease, box-shadow .15s ease;
 }
-.ai-analyze-btn:hover:not(:disabled) {
+@media (hover: hover) { .ai-analyze-btn:hover:not(:disabled) {
   transform: translateY(-2px);
   box-shadow: 0 14px 36px color-mix(in srgb, var(--accent) 40%, transparent);
-}
+} }
 .ai-analyze-btn:active { transform: scale(.98); }
 .ai-analyze-btn:disabled { opacity: .55; cursor: not-allowed; box-shadow: none; }
 .ai-analyze-btn.loading { animation: aiPulse 1.5s ease-in-out infinite; }
@@ -2580,10 +2580,10 @@ function _postProcessResults(list, rawText) {
   color: var(--accent); font-size: 13.5px; font-weight: 800;
   cursor: pointer; transition: all .14s ease;
 }
-.ai-key-save-btn:hover { background: color-mix(in srgb, var(--accent) 18%, var(--bg-input)); }
+@media (hover: hover) { .ai-key-save-btn:hover { background: color-mix(in srgb, var(--accent) 18%, var(--bg-input)); } }
 .ai-key-hint { font-size: 11px; color: var(--text-dim); line-height: 1.5; }
 .ai-link { color: color-mix(in srgb, var(--accent) 80%, var(--text-muted)); text-decoration: none; }
-.ai-link:hover { text-decoration: underline; }
+@media (hover: hover) { .ai-link:hover { text-decoration: underline; } }
 
 /* Week/day/category */
 .ai-week-section {
@@ -2622,7 +2622,7 @@ function _postProcessResults(list, rawText) {
   font-size: 11.5px; font-weight: 800; cursor: pointer;
   transition: all .14s ease;
 }
-.ai-collapse-btn:hover { background: rgba(148,163,184,.14); color: var(--text); }
+@media (hover: hover) { .ai-collapse-btn:hover { background: rgba(148,163,184,.14); color: var(--text); } }
 .ai-collapse-btn.active {
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   background: color-mix(in srgb, var(--accent) 14%, transparent);
@@ -2651,10 +2651,10 @@ function _postProcessResults(list, rawText) {
   border: 2px solid transparent;
   background-clip: padding-box;
 }
-.ai-preview-wrap::-webkit-scrollbar-thumb:hover {
+@media (hover: hover) { .ai-preview-wrap::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--accent) 65%, #334155);
   background-clip: padding-box;
-}
+} }
 
 .ai-preview-empty {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -2704,15 +2704,15 @@ function _postProcessResults(list, rawText) {
 
 .ai-td { padding: 8px 14px; border-bottom: 1px solid rgba(148,163,184,.06); vertical-align: middle; transition: background .12s ease; }
 .ai-row { transition: background .12s ease; }
-.ai-row:hover { background: rgba(255,255,255,.04); }
-.ai-row:hover .ai-td { background: transparent; }
+@media (hover: hover) { .ai-row:hover { background: rgba(255,255,255,.04); } }
+@media (hover: hover) { .ai-row:hover .ai-td { background: transparent; } }
 .ai-row:last-child .ai-td { border-bottom: 0; }
 .ai-row.unmatched { background: rgba(249,115,22,.06); }
-.ai-row.unmatched:hover { background: rgba(249,115,22,.12); }
+@media (hover: hover) { .ai-row.unmatched:hover { background: rgba(249,115,22,.12); } }
 .ai-row.missing-tiet { background: rgba(249,115,22,.06); }
-.ai-row.missing-tiet:hover { background: rgba(249,115,22,.12); }
+@media (hover: hover) { .ai-row.missing-tiet:hover { background: rgba(249,115,22,.12); } }
 .ai-row.auto-dup { background: rgba(99,102,241,.07); }
-.ai-row.auto-dup:hover { background: rgba(99,102,241,.13); }
+@media (hover: hover) { .ai-row.auto-dup:hover { background: rgba(99,102,241,.13); } }
 
 .ai-td-day { text-align: center; }
 .ai-day-badge {
@@ -2795,7 +2795,7 @@ function _postProcessResults(list, rawText) {
   border-color: rgba(148,163,184,.25);
   background: transparent;
 }
-.ai-student-select.matched:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+@media (hover: hover) { .ai-student-select.matched:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); } }
 .ai-student-select:focus { outline: none; border-color: var(--accent); }
 
 .ai-reason-input {
@@ -2804,7 +2804,7 @@ function _postProcessResults(list, rawText) {
   background: transparent; color: var(--text); font-size: 13px;
   font-family: inherit; transition: border-color .12s ease, background .12s ease;
 }
-.ai-reason-input:hover { border-color: rgba(148,163,184,.18); background: rgba(255,255,255,.04); }
+@media (hover: hover) { .ai-reason-input:hover { border-color: rgba(148,163,184,.18); background: rgba(255,255,255,.04); } }
 .ai-reason-input:focus { outline: none; border-color: var(--accent); background: rgba(255,255,255,.04); }
 
 .ai-td-score { text-align: center; }
@@ -2818,7 +2818,7 @@ function _postProcessResults(list, rawText) {
 }
 .ai-score-input::-webkit-inner-spin-button,
 .ai-score-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.ai-score-input:hover { border-color: rgba(148,163,184,.25); }
+@media (hover: hover) { .ai-score-input:hover { border-color: rgba(148,163,184,.25); } }
 .ai-score-input:focus { outline: none; border-color: var(--accent); }
 .ai-score-input.pos { color: #34d399; background: rgba(16,185,129,.12); }
 .ai-score-input.neg { color: #f87171; background: rgba(239,68,68,.12); }
@@ -2845,7 +2845,7 @@ function _postProcessResults(list, rawText) {
   cursor: pointer; display: inline-grid; place-items: center;
   transition: all .12s ease;
 }
-.ai-row-del:hover { background: rgba(239,68,68,.18); color: #f87171; transform: scale(1.1); }
+@media (hover: hover) { .ai-row-del:hover { background: rgba(239,68,68,.18); color: #f87171; transform: scale(1.1); } }
 
 /* ── Footer ── */
 .ai-footer {
@@ -2868,7 +2868,7 @@ function _postProcessResults(list, rawText) {
   font-size: 14px; font-weight: 700; cursor: pointer;
   transition: all .14s ease;
 }
-.ai-cancel-btn:hover { background: rgba(255,255,255,.07); color: var(--text-muted); }
+@media (hover: hover) { .ai-cancel-btn:hover { background: rgba(255,255,255,.07); color: var(--text-muted); } }
 .ai-apply-btn {
   height: 44px; padding: 0 22px; border-radius: 12px;
   border: 0;
@@ -2878,10 +2878,10 @@ function _postProcessResults(list, rawText) {
   box-shadow: 0 4px 22px rgba(16,185,129,.32);
   transition: transform .14s ease, box-shadow .14s ease;
 }
-.ai-apply-btn:hover:not(:disabled):not(.disabled) {
+@media (hover: hover) { .ai-apply-btn:hover:not(:disabled):not(.disabled) {
   transform: translateY(-2px);
   box-shadow: 0 14px 36px rgba(16,185,129,.38);
-}
+} }
 .ai-apply-btn.disabled, .ai-apply-btn:disabled {
   background: rgba(148,163,184,.1); box-shadow: none;
   color: var(--text-dim); cursor: not-allowed;
@@ -2946,7 +2946,7 @@ function _postProcessResults(list, rawText) {
   display: grid; place-items: center;
   transition: color .12s ease, background .12s ease;
 }
-.ai-key-eye-btn:hover { color: var(--text-muted); background: rgba(255,255,255,.06); }
+@media (hover: hover) { .ai-key-eye-btn:hover { color: var(--text-muted); background: rgba(255,255,255,.06); } }
 
 .ai-key-reset-btn {
   height: 38px; padding: 0 11px; border-radius: 10px;
@@ -2955,7 +2955,7 @@ function _postProcessResults(list, rawText) {
   font-size: 15px; cursor: pointer; flex-shrink: 0;
   transition: all .12s ease;
 }
-.ai-key-reset-btn:hover { background: rgba(239,68,68,.1); color: #f87171; border-color: rgba(239,68,68,.25); }
+@media (hover: hover) { .ai-key-reset-btn:hover { background: rgba(239,68,68,.1); color: #f87171; border-color: rgba(239,68,68,.25); } }
 
 /* Toolbar button */
 .ai-toolbar-btn {
@@ -2963,11 +2963,11 @@ function _postProcessResults(list, rawText) {
   border-color: rgba(167,139,250,.35) !important;
   background: rgba(109,40,217,.2) !important;
 }
-.ai-toolbar-btn:hover {
+@media (hover: hover) { .ai-toolbar-btn:hover {
   background: rgba(109,40,217,.32) !important;
   border-color: rgba(167,139,250,.55) !important;
   color: #ddd6fe !important;
-}
+} }
 
 /* ── No-permission banner ── */
 .ai-no-perm-banner {
@@ -2984,7 +2984,7 @@ function _postProcessResults(list, rawText) {
   color: #f87171 !important;
   cursor: not-allowed !important;
 }
-.ai-analyze-btn.no-perm:hover { transform: none !important; }
+@media (hover: hover) { .ai-analyze-btn.no-perm:hover { transform: none !important; } }
 
 /* ================================================================
    MOBILE — Tab switcher (Input | Bảng xem trước)
@@ -3172,7 +3172,7 @@ function _postProcessResults(list, rawText) {
   cursor: pointer;
   transition: all .14s ease;
 }
-.ai-mode-tab:hover { background: rgba(255,255,255,.05); color: var(--text-muted); }
+@media (hover: hover) { .ai-mode-tab:hover { background: rgba(255,255,255,.05); color: var(--text-muted); } }
 .ai-mode-tab.active {
   background: color-mix(in srgb, var(--accent) 16%, transparent);
   border-color: color-mix(in srgb, var(--accent) 40%, transparent);
@@ -3199,11 +3199,14 @@ function _postProcessResults(list, rawText) {
   overflow: hidden;
   outline: none;
 }
-.ai-image-drop-zone:hover,
 .ai-image-drop-zone:focus {
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   background: color-mix(in srgb, var(--accent) 5%, transparent);
 }
+@media (hover: hover) { .ai-image-drop-zone:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 5%, transparent);
+} }
 .ai-image-drop-zone.drag-over {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
