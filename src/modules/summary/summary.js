@@ -1024,74 +1024,64 @@
         { h: 'Vị thứ kỳ đầu (' + wl(cmp.a) + ')', w: 16, v: function (r) { return r.rankA; } },
         { h: 'Vị thứ kỳ sau (' + wl(cmp.b) + ')', w: 16, v: function (r) { return r.rankB; } },
         { h: 'Tăng hạng', w: 11, v: function (r) { return r.climb; } });
-      var C = cols.length;
       var label = window.CLASS_LABEL || window.CLASS_NAME || '';
       var ruleTxt = d.thresholds.grade.map(function (t) { return t.min == null ? 'còn lại: ' + t.label : 'TB ≥ ' + t.min + ': ' + t.label; }).join(' | ');
-      var pad = function (first) { var a = [cell(first, true)]; for (var i = 1; i < C; i++) a.push(blank()); return a; };
-      var period = 'TỔNG KẾT TUẦN ' + d.fromWeek + ' → ' + d.toWeek;
-      var finish = function (rows, merges, widths) {
-        var ws = X.utils.aoa_to_sheet(rows);
-        ws['!merges'] = merges;
-        ws['!cols'] = widths.map(function (c) { return { wch: c.w }; });
-        ws['!rows'] = rows.map(function () { return { hpx: 18 }; });
-        return ws;
+      // Một trang, hai bảng: trên xếp cả lớp theo điểm từ cao xuống thấp, dưới xếp riêng từng tổ (dòng TỔ gộp ngang
+      // như file xuất của Bảng điểm). Cột Tổ chỉ có ở bảng trên và để cuối cùng, nhờ vậy hai bảng thẳng cột.
+      var gc = cols.filter(function (c) { return c.h !== 'Tổ'; });
+      var rc = gc.concat(cols.filter(function (c) { return c.h === 'Tổ'; }));
+      var rows = [], merges = [];
+      var title = function (text, n) {
+        var a = [cell(text, true)]; for (var i = 1; i < n; i++) a.push(blank());
+        merges.push({ s: { r: rows.length, c: 0 }, e: { r: rows.length, c: n - 1 } });
+        rows.push(a);
       };
-      var wide = function (r, n) { return { s: { r: r, c: 0 }, e: { r: r, c: n - 1 } }; };
-
-      // Trang "Theo tổ": cùng kiểu với file xuất của Bảng điểm (dòng TỔ gộp ngang, STT đánh liên tục, trong tổ xếp theo vị thứ lớp).
-      var groupSheet = function () {
-        var gc = cols.filter(function (c) { return c.h !== 'Tổ'; });
-        var n = gc.length;
-        var line = function (text) { var a = [cell(text, true)]; for (var i = 1; i < n; i++) a.push(blank()); return a; };
-        var rows = [line('LỚP ' + label + ' - ' + period), gc.map(function (c) { return cell(c.h, true, 'center', 'D9D9D9'); })];
-        var merges = [wide(0, n)];
-        var groups = d.rows.map(function (r) { return r.group || 0; })
-          .filter(function (g, i, a) { return a.indexOf(g) === i; })
-          .sort(function (a, b) { return (a || 99) - (b || 99); });
-        var stt = 0;
-        groups.forEach(function (g) {
-          merges.push(wide(rows.length, n));
-          rows.push(line(g ? 'TỔ ' + g : 'CHƯA PHÂN TỔ'));
-          d.rows.filter(function (r) { return (r.group || 0) === g; })
-            .sort(function (a, b) { return (a.rank - b.rank) || String(a.name).localeCompare(b.name, 'vi'); })
-            .forEach(function (r) {
-              var i = stt++;
-              rows.push(gc.map(function (c) { var v = c.v(r, i); return cell(v == null ? '' : v, false, c.left ? 'left' : 'center'); }));
-            });
-        });
-        return finish(rows, merges, gc);
+      var header = function (list) { rows.push(list.map(function (c) { return cell(c.h, true, 'center', 'D9D9D9'); })); };
+      var student = function (list, r, i) {
+        var gs = gradeStyle(r.grade);
+        rows.push(list.map(function (c) {
+          var v = c.v(r, i);
+          var isHighlight = c.h === 'Tổng điểm' || c.h === 'TBC' || c.h === 'Xếp loại';
+          return cell(
+            v == null ? '' : v,
+            isHighlight ? gs.bold : false,
+            c.left ? 'left' : 'center',
+            isHighlight ? gs.fill : undefined,
+            isHighlight ? gs.color : undefined
+          );
+        }));
       };
+      var byScore = d.rows.slice().sort(function (a, b) { return (a.rank - b.rank) || String(a.name).localeCompare(b.name, 'vi'); });
 
-      // Trang "Cả lớp": như trước, tô màu theo xếp loại.
-      var classSheet = function () {
-        var rows = [pad('LỚP ' + label + ' - ' + period),
-          pad('Xếp loại theo điểm trung bình: ' + ruleTxt + (cmp ? ' | Tăng hạng = vị thứ kỳ đầu (' + wl(cmp.a) + ') trừ vị thứ kỳ sau (' + wl(cmp.b) + ')' : '')),
-          cols.map(function (c) { return cell(c.h, true, 'center', 'D9D9D9'); })];
-        d.rows.forEach(function (r, i) {
-          var gs = gradeStyle(r.grade);
-          rows.push(cols.map(function (c) {
-            var v = c.v(r, i);
-            var isHighlight = c.h === 'Tổng điểm' || c.h === 'TBC' || c.h === 'Xếp loại';
-            return cell(
-              v == null ? '' : v,
-              isHighlight ? gs.bold : false,
-              c.left ? 'left' : 'center',
-              isHighlight ? gs.fill : undefined,
-              isHighlight ? gs.color : undefined
-            );
-          }));
-        });
-        return finish(rows, [wide(0, C), wide(1, C)], cols);
-      };
+      title('LỚP ' + label + ' - TỔNG KẾT TUẦN ' + d.fromWeek + ' → ' + d.toWeek, rc.length);
+      title('Xếp loại theo điểm trung bình: ' + ruleTxt + (cmp ? ' | Tăng hạng = vị thứ kỳ đầu (' + wl(cmp.a) + ') trừ vị thứ kỳ sau (' + wl(cmp.b) + ')' : ''), rc.length);
+      title('BẢNG 1: XẾP THEO ĐIỂM TỪ CAO XUỐNG THẤP', rc.length);
+      header(rc);
+      byScore.forEach(function (r, i) { student(rc, r, i); });
 
+      rows.push([]);
+      title('BẢNG 2: XẾP THEO TỔ', gc.length);
+      header(gc);
+      var groups = byScore.map(function (r) { return r.group || 0; })
+        .filter(function (g, i, a) { return a.indexOf(g) === i; })
+        .sort(function (a, b) { return (a || 99) - (b || 99); });
+      var stt = 0;
+      groups.forEach(function (g) {
+        title(g ? 'TỔ ' + g : 'CHƯA PHÂN TỔ', gc.length);
+        byScore.filter(function (r) { return (r.group || 0) === g; }).forEach(function (r) { student(gc, r, stt++); });
+      });
+
+      var ws = X.utils.aoa_to_sheet(rows);
+      ws['!merges'] = merges;
+      ws['!cols'] = rc.map(function (c) { return { wch: c.w }; });
+      ws['!rows'] = rows.map(function () { return { hpx: 18 }; });
       var wb = X.utils.book_new();
-      X.utils.book_append_sheet(wb, groupSheet(), 'Theo tổ');
-      X.utils.book_append_sheet(wb, classSheet(), 'Cả lớp');
+      X.utils.book_append_sheet(wb, ws, 'Tổng kết');
       var vn = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
       var p = function (v) { return String(v).padStart(2, '0'); };
       var stamp = vn.getFullYear() + p(vn.getMonth() + 1) + p(vn.getDate()) + '_' + p(vn.getHours()) + p(vn.getMinutes());
       X.writeFile(wb, (window.CLASS_NAME || 'Lop') + '_TongKet_Tuan' + d.fromWeek + '-' + d.toWeek + '_' + stamp + '.xlsx', { defaultCellStyle: { font: FONT } });
-      toast('Đã xuất file Excel: trang Theo tổ và trang Cả lớp.');
+      toast('Đã xuất file Excel.');
     } catch (e) {
       toast(e.message || 'Xuất Excel thất bại.', true);
       if (e.locked && window.A3AI && window.A3AI.showUpgrade) window.A3AI.showUpgrade(e.message);
