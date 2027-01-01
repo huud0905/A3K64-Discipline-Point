@@ -1,3 +1,106 @@
+/* Thẻ, nút nổi lên và toả sáng trong lúc đang chạm (máy không có chuột).
+   Hiệu ứng rê chuột nằm trong @media (hover: hover) để điện thoại không phải chạm 2 lần.
+   Ở đây chép lại phần "nhìn" của chúng (nhấc lên, đổ bóng, đổi màu) cho chỗ đang chạm, nhả tay là hết.
+   Không chép display/visibility nên cú chạm đầu vẫn bấm được ngay. */
+(function () {
+  'use strict';
+  if (window.__a3TouchHover || !window.matchMedia('(hover: none)').matches) return;
+  window.__a3TouchHover = true;
+
+  var LOOKS = /^(transform|translate|scale|rotate|box-shadow|text-shadow|background|border|outline|color|filter|fill|stroke|text-decoration|-webkit-text-fill-color)/;
+  var copied = new WeakSet(), held = [], target = null, timer = 0, x = 0, y = 0;
+
+  // Tách cssText theo dấu ";" ngoài ngoặc và ngoài chuỗi (giữ nguyên dạng viết gộp có var())
+  function declarations(text) {
+    var out = [], depth = 0, quote = '', cur = '';
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (quote) { if (c === quote && text[i - 1] !== '\\') quote = ''; }
+      else if (c === '"' || c === "'") quote = c;
+      else if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === ';' && !depth) { out.push(cur.trim()); cur = ''; continue; }
+      cur += c;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+
+  function mirror(rule) {
+    var selector = rule.selectorText;
+    if (!selector || selector.indexOf(':hover') < 0) return '';
+    var glow = /::(before|after)/.test(selector);
+    var keep = declarations(rule.style.cssText).filter(function (d) {
+      var name = d.split(':')[0].trim();
+      return LOOKS.test(name) || (glow && name === 'opacity');
+    });
+    return keep.length ? selector.replace(/:hover/g, '[data-a3-hov]') + '{' + keep.join(';') + '}' : '';
+  }
+
+  function walk(owner) {
+    var rules;
+    try { rules = owner.cssRules; } catch (e) { return; }   // style khác nguồn (Google Fonts)
+    if (!rules) return;
+    for (var i = rules.length - 1; i >= 0; i--) {
+      var rule = rules[i];
+      if (rule instanceof CSSMediaRule && /\(hover:\s*hover\)/.test(rule.conditionText)) {
+        if (copied.has(rule)) continue;
+        copied.add(rule);
+        // Chèn ngay sau khối gốc để giữ nguyên thứ tự ưu tiên
+        for (var j = rule.cssRules.length - 1; j >= 0; j--) {
+          var text = mirror(rule.cssRules[j]);
+          if (text) { try { owner.insertRule(text, i + 1); } catch (e) {} }
+        }
+      } else if (rule.cssRules && !rule.selectorText) {
+        walk(rule);
+      }
+    }
+  }
+
+  function release() {
+    held.forEach(function (el) { el.removeAttribute('data-a3-hov'); });
+    held = [];
+  }
+  function press() {
+    var el = target;
+    target = null;
+    if (!el) return;
+    release();
+    // Quét mỗi lần chạm: có màn chèn thêm style sau khi mở
+    for (var i = 0; i < document.styleSheets.length; i++) walk(document.styleSheets[i]);
+    // Dùng thuộc tính chứ không dùng class, để không đánh động các bộ theo dõi class của trang
+    for (; el && el.nodeType === 1 && el !== document.body; el = el.parentElement) {
+      el.setAttribute('data-a3-hov', '');
+      held.push(el);
+    }
+  }
+  function cancel() {
+    clearTimeout(timer);
+    target = null;
+    release();
+  }
+
+  var opts = { capture: true, passive: true };
+  document.addEventListener('touchstart', function (e) {
+    cancel();
+    if (e.touches.length !== 1) return;
+    x = e.touches[0].clientX;
+    y = e.touches[0].clientY;
+    target = e.target;
+    timer = setTimeout(press, 70);   // vuốt để cuộn thì không nổi
+  }, opts);
+  document.addEventListener('touchmove', function (e) {
+    var t = e.touches[0];
+    if (t && Math.hypot(t.clientX - x, t.clientY - y) > 10) cancel();
+  }, opts);
+  document.addEventListener('touchend', function () {
+    clearTimeout(timer);
+    press();                          // chạm nhanh vẫn thấy một nhịp
+    timer = setTimeout(release, 240);
+  }, opts);
+  document.addEventListener('touchcancel', cancel, opts);
+})();
+
 /* Hiệu ứng dùng chung: gợn sóng khi bấm/chạm và quầng sáng theo con trỏ chuột.
    Chỉ vẽ lớp phủ (không bắt chuột) lên trên phần tử, không đổi bố cục hay style của trang.
    Máy bật "giảm chuyển động" thì tắt hết. */

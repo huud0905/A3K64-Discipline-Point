@@ -476,6 +476,8 @@ function dutySetWeek(week) {
   Duty.swapRequests = []; Duty.swapRequestsLoaded = false;
   Duty.swapMakeups = []; Duty.swapMakeupsLoaded = false;
   Duty.report = null;
+  Duty.classError = ''; Duty.debtsError = ''; Duty.overridesError = '';
+  Duty.swapRequestsError = ''; Duty.swapMakeupsError = '';
   Duty.editingCell = null; Duty.openKebab = null;
   try { localStorage.setItem('a3k64-current-week', String(Duty.week)); } catch {}
   dutyRenderRoot();
@@ -513,6 +515,7 @@ async function dutyLoadWorkItems() {
 async function dutyLoadClass() {
   if (Duty.classLoading) return;
   Duty.classLoading = true; Duty.classError = '';
+  const week = Duty.week;
   if (!Duty.classLoaded) dutyRenderBody();
   try {    await Promise.all([dutyLoadWorkItems(), dutyLoadOutdoorWorkItems(), dutyLoadStudents()]);
     const [data, outdoorData] = await Promise.all([
@@ -526,9 +529,9 @@ async function dutyLoadClass() {
     Duty.exemptList = await dutyApiGet('getDutyExempt', { week: Duty.week }) || [];
     Duty.skipDays = await dutyApiGet('getDutySkipDays', { week: Duty.week }) || [];
     Duty.skipDaysLoaded = true;
-    Duty.classLoaded = true;
+    Duty.classLoaded = week === Duty.week;   // đổi tuần giữa chừng thì tải lại đúng tuần mới
   } catch(err) {
-    Duty.classError = 'Không tải được lịch: ' + (err?.message || err);
+    if (week === Duty.week) Duty.classError = 'Không tải được lịch: ' + (err?.message || err);
   } finally { Duty.classLoading = false; dutyRenderBody(); }
 
 }
@@ -561,12 +564,20 @@ async function dutyRefreshGroupState() {
    TAB 0 — HÔM NAY
    ═══════════════════════════════════════════════════════════ */
 
+/* Tải lỗi thì hiện lý do và chờ bấm "Thử lại". KHÔNG tự tải lại: lỗi trả về tức thì
+   sẽ thành vòng lặp không nghỉ làm treo cả trang. */
+function dutyRenderLoadError(body) {
+  body.innerHTML = `<div class="da-error">${dutyEscape(Duty.classError)}</div>
+    <div style="text-align:center;padding:12px;"><button class="da-btn primary" id="da-retry">Thử lại</button></div>`;
+  document.getElementById('da-retry').onclick = () => { Duty.classLoaded = false; dutyLoadClass(); };
+}
+
 function dutyRenderToday() {
   const body = document.getElementById('da-body');
   if (!body) return;
-  if (!Duty.classLoaded && !Duty.classLoading) { dutyLoadClass(); return; }
+  if (!Duty.classLoaded && !Duty.classLoading && !Duty.classError) { dutyLoadClass(); return; }
   if (Duty.classLoading) { body.innerHTML = `<div class="da-loading">Đang tải lịch…</div>`; return; }
-  if (Duty.classError)   { body.innerHTML = `<div class="da-error">${dutyEscape(Duty.classError)}</div><div style="text-align:center;padding:12px;">${dutyCanEdit()?`<button class="da-btn primary" id="da-setup-btn">Khởi tạo lịch tuần</button>`:''}</div>`; document.getElementById('da-setup-btn')?.addEventListener('click',()=>{Duty.activeTab='manage';Duty.weekConfigOpen=true;dutyRenderRoot();}); return; }
+  if (Duty.classError)   { dutyRenderLoadError(body); return; }
   const todaySlots = dutySlotsForToday(Duty.classSlots);
   const todayLabel = dutyTodayDayLabel();
   const items = Duty.workItems || [];
@@ -1010,9 +1021,9 @@ function dutyCloseKebabOutside(e) {
 function dutyRenderWeek() {
   const body = document.getElementById('da-body');
   if (!body) return;
-  if (!Duty.classLoaded && !Duty.classLoading) { dutyLoadClass(); return; }
+  if (!Duty.classLoaded && !Duty.classLoading && !Duty.classError) { dutyLoadClass(); return; }
   if (Duty.classLoading) { body.innerHTML = `<div class="da-loading">Đang tải lịch tuần…</div>`; return; }
-  if (Duty.classError)   { body.innerHTML = `<div class="da-error">${dutyEscape(Duty.classError)}</div>`; return; }
+  if (Duty.classError)   { dutyRenderLoadError(body); return; }
   const classRows = Duty.classSlots || [];
   const outdoorRows = Duty.outdoorSlots || [];
   if (!classRows.length && !outdoorRows.length) {
@@ -1139,8 +1150,9 @@ function dutyRenderManage() {
   if (!body) return;
   const canEdit = dutyCanEdit();
   // Khởi tải nếu chưa có
-  if (!Duty.debtsLoaded && !Duty.debtsLoading) { dutyLoadDebts(); return; }
-  if (!Duty.classLoaded && !Duty.classLoading) { dutyLoadClass(); return; }
+  if (!Duty.debtsLoaded && !Duty.debtsLoading && !Duty.debtsError) { dutyLoadDebts(); return; }
+  if (!Duty.classLoaded && !Duty.classLoading && !Duty.classError) { dutyLoadClass(); return; }
+  if (!Duty.classLoaded && Duty.classError) { dutyRenderLoadError(body); return; }
 
   // v9 — người không có quyền sửa chỉ xem được Sổ nợ, không cần sub-tab
   if (!canEdit) Duty.manageSection = 'debt';
@@ -1201,7 +1213,7 @@ function dutyRenderManage() {
           ${canEdit ? `<button class="da-btn sm primary" id="dm-penalty-toggle">${Duty.penaltyFormOpen?'Đóng':'+ Ghi nợ mới'}</button>` : ''}
         </div>`;
     if (Duty.debtsLoading) { html += `<div class="da-loading" style="padding:16px;">Đang tải sổ nợ…</div>`; }
-    else if (Duty.debtsError) { html += `<div class="da-error" style="padding:16px;">${dutyEscape(Duty.debtsError)}</div>`; }
+    else if (Duty.debtsError) { html += `<div class="da-error" style="padding:16px;">${dutyEscape(Duty.debtsError)}<br><button class="da-btn sm primary" onclick="dutyLoadDebts()" style="margin-top:8px;">Thử lại</button></div>`; }
     else if (Duty.penaltyFormOpen && canEdit) { html += dutyRenderPenaltyForm(); }
     else if (!allDebts.length) { html += `<div class="da-empty">Không ai đang nợ lượt trực.</div>`; }
     else {
@@ -1467,8 +1479,9 @@ function dutyRenderParkingPanel() {
 /* ── Quy tắc & Mức phạt ── */
 
 function dutyRenderRulesPanel() {
-  if (!Duty.rulesLoaded && !Duty.rulesLoading) { dutyLoadRules(); return ''; }
+  if (!Duty.rulesLoaded && !Duty.rulesLoading && !Duty.rulesError) { dutyLoadRules(); return ''; }
   if (Duty.rulesLoading) return `<div class="da-loading" style="padding:8px;">Đang tải…</div>`;
+  if (Duty.rulesError) return `<div class="da-error" style="padding:8px;">${dutyEscape(Duty.rulesError)}</div>`;
   const rules = Duty.rules || [];
   const ruleForm = Duty.ruleForm ? `
     <form id="dm-rule-form" style="display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border:1px solid var(--border-s);border-radius:11px;padding:12px;">
@@ -1903,7 +1916,7 @@ async function dutyLoadSwapRequests() {
 }
 
 function dutyRenderSwapRequestsPanel() {
-  if (!Duty.swapRequestsLoaded && !Duty.swapRequestsLoading) { dutyLoadSwapRequests(); return ''; }
+  if (!Duty.swapRequestsLoaded && !Duty.swapRequestsLoading && !Duty.swapRequestsError) { dutyLoadSwapRequests(); return ''; }
   if (Duty.swapRequestsLoading) return `<div class="da-loading" style="padding:8px;">Đang tải…</div>`;
   if (Duty.swapRequestsError) return `<div class="da-error" style="padding:8px;">${dutyEscape(Duty.swapRequestsError)}</div>`;
   const reqs = Duty.swapRequests || [];
@@ -1957,7 +1970,7 @@ async function dutyLoadSwapMakeups() {
 }
 
 function dutyRenderSwapMakeupsPanel() {
-  if (!Duty.swapMakeupsLoaded && !Duty.swapMakeupsLoading) { dutyLoadSwapMakeups(); return ''; }
+  if (!Duty.swapMakeupsLoaded && !Duty.swapMakeupsLoading && !Duty.swapMakeupsError) { dutyLoadSwapMakeups(); return ''; }
   if (Duty.swapMakeupsLoading) return `<div class="da-loading" style="padding:8px;">Đang tải…</div>`;
   if (Duty.swapMakeupsError) return `<div class="da-error" style="padding:8px;">${dutyEscape(Duty.swapMakeupsError)}</div>`;
   const makeups = Duty.swapMakeups || [];
@@ -2007,7 +2020,7 @@ async function dutyLoadOverrides() {
 }
 
 function dutyRenderOverridePanel() {
-  if (!Duty.overridesLoaded && !Duty.overridesLoading) { dutyLoadOverrides(); return ''; }
+  if (!Duty.overridesLoaded && !Duty.overridesLoading && !Duty.overridesError) { dutyLoadOverrides(); return ''; }
   if (Duty.overridesLoading) return `<div class="da-loading" style="padding:8px;">Đang tải…</div>`;
   if (Duty.overridesError) return `<div class="da-error" style="padding:8px;">${dutyEscape(Duty.overridesError)}</div>`;
   const groups = Array.from(new Set((Duty.students||[]).map(s=>Number(s.group)))).filter(Boolean).sort((a,b)=>a-b);
@@ -2974,6 +2987,7 @@ function dutyBuildPrint() {
     Duty.outdoorSlots = []; Duty.outdoorGroup = null; Duty.report = null;
     Duty.skipDays = []; Duty.skipDaysLoaded = false;
     Duty.overrides = []; Duty.overridesLoaded = false;
+    Duty.classError = ''; Duty.overridesError = '';
   }
   try { localStorage.setItem('a3k64-current-week', String(Duty.week)); } catch {}
   dutyRenderRoot();
