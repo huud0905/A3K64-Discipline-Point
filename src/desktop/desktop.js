@@ -1163,6 +1163,23 @@ function buildWindowHTML(win) {
     </section>`;
 }
 
+/* Mở app: cho cửa sổ phóng lên xong rồi mới nạp trang bên trong. Nạp cùng lúc thì máy khựng gần 1 giây,
+   hiệu ứng 0,34s trôi qua hết trong lúc màn hình đứng yên. Trong lúc chờ hiện vòng xoay. */
+function winDeferFrame(el) {
+  const frame = el.querySelector('iframe.win-embed-frame');
+  if (!frame || !winMotionOn()) return () => {};
+  const src = frame.getAttribute('src');
+  const box = frame.parentElement;
+  frame.removeAttribute('src');
+  box.classList.add('is-loading');
+  const done = () => box.classList.remove('is-loading');
+  return () => setTimeout(() => {
+    frame.addEventListener('load', done, { once: true });
+    setTimeout(done, 15000);
+    frame.setAttribute('src', src);
+  }, 360);
+}
+
 /* Hook: after a window is (re)rendered, attach iframe load guard */
 function _postRenderWindowHook(winKey) {
   const frame = document.querySelector(`#win-${winKey} iframe.win-embed-frame`);
@@ -1370,13 +1387,6 @@ function renderWindows() {
   const zone = document.getElementById('windows-zone');
   if (!zone) return;
 
-  // First paint: nothing to diff against, just build everything.
-  if (!zone.children.length && windows.length) {
-    zone.innerHTML = buildWindows();
-    windows.forEach(win => _postRenderWindowHook(win.key));
-    return;
-  }
-
   const wantedKeys = new Set(windows.map(w => w.key));
 
   // Remove DOM nodes for windows that were closed.
@@ -1395,7 +1405,9 @@ function renderWindows() {
       const wrap = document.createElement('div');
       wrap.innerHTML = buildWindowHTML(win);
       el = wrap.firstElementChild;
+      const loadFrame = winDeferFrame(el);
       zone.appendChild(el);
+      loadFrame();
       // New window element created — attach iframe load guard
       _postRenderWindowHook(win.key);
       return; // freshly built from current state already, nothing else to patch
@@ -2558,7 +2570,7 @@ window.addEventListener('message', function(e) {
   // Iframe có thể vừa được tạo → cần đợi load
   const frame = document.querySelector('#win-profile iframe.win-embed-frame');
   if (frame) {
-    if (frame.contentDocument && frame.contentDocument.readyState === 'complete') {
+    if (frame.contentDocument && frame.contentDocument.readyState === 'complete' && frame.contentWindow.location.href !== 'about:blank') {
       // Đã load xong — gửi ngay + thêm 1 lần backup sau 300ms (phòng race condition)
       sendToProfileFrame();
       setTimeout(sendToProfileFrame, 300);

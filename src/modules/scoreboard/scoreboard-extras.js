@@ -399,7 +399,7 @@ function extraGetMembersForCurrentWeek() {
       });
 
       const fileName = buildFilename(pickedWeeks);
-      XLSX.writeFile(wb, fileName);
+      XLSX.writeFile(wb, fileName, { defaultCellStyle: { font: FONT } });
       busy = false;
       draw(`✅ Đã tải về: ${fileName}`, 'success');
 
@@ -701,7 +701,7 @@ function extraGetMembersForCurrentWeek() {
       }
 
       const fileName = `A3K64_TheoDoiNghi_${exportStamp()}.xlsx`;
-      XLSX.writeFile(wb, fileName);
+      XLSX.writeFile(wb, fileName, { defaultCellStyle: { font: FONT } });
       extraToast('Đã xuất Excel', fileName, 'success');
     } catch (err) {
       extraToast('Không xuất được', err instanceof Error ? err.message : 'Lỗi không rõ.', 'error');

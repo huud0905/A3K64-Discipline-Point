@@ -429,6 +429,16 @@ function mobSwitchTab(tabKey) {
 }
 
 /* push = false khi đang đi theo nút Back/Forward (địa chỉ đã đổi sẵn). */
+/* Trượt trang vào xong rồi mới nạp app, để hiệu ứng không bị nuốt mất lúc máy đang bận nạp. */
+function mobDeferFrame(frame) {
+  if (!frame || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {};
+  const src = frame.getAttribute('src');
+  const onload = frame.onload;
+  frame.onload = null;   // khung chưa có src vẫn báo "đã nạp" cho trang trắng
+  frame.removeAttribute('src');
+  return () => setTimeout(() => { frame.onload = onload; frame.setAttribute('src', src); }, 320);
+}
+
 function mobOpenApp(appKey, { push = true } = {}) {
   if (appKey === 'home') { mobGoHome({ push }); return; }
   if (appKey === 'quickScore') {
@@ -455,11 +465,13 @@ function mobOpenApp(appKey, { push = true } = {}) {
     const tmp = document.createElement('div');
     tmp.innerHTML = mobBuildAppPage(appKey);
     const newPage = tmp.firstElementChild;
-    pagesEl.appendChild(newPage);
     const frame = newPage.querySelector('iframe.win-embed-frame');
+    const loadFrame = mobDeferFrame(frame);
+    pagesEl.appendChild(newPage);
     if (frame) {
       mobOpenedApps[appKey] = frame;
       mobStartIframeTimer(appKey);
+      loadFrame();
     }
     // Force reflow then activate for transition
     mobActiveTab = appKey;

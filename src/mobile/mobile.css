@@ -181,7 +181,8 @@ body, button, input, select, textarea {
     /* Trang ẩn phải ẩn hẳn: chỉ opacity/pointer-events thì iframe của nó vẫn
        nằm chồng lên trang đang xem, iOS có thể để nó nhận cú chạm, cú vuốt. */
     visibility: hidden;
-    transition: opacity .22s ease, visibility 0s linear .22s;
+    transform: translateY(26px) scale(.965);
+    transition: opacity .22s ease, transform .3s cubic-bezier(.16,1,.3,1), visibility 0s linear .3s;
   }
   .win-root.theme-light .mob-page { background: #f1f5f9; }
 
@@ -189,8 +190,10 @@ body, button, input, select, textarea {
     opacity: 1;
     pointer-events: auto;
     visibility: visible;
-    transition: opacity .22s ease;
+    transform: none;
+    transition: opacity .22s ease, transform .3s cubic-bezier(.16,1,.3,1);
   }
+  @media (prefers-reduced-motion: reduce) { .mob-page { transform: none; } }
 
   /* ─────────────────────────────────────────────
      HOME PAGE — grid of app tiles
