@@ -839,3 +839,14 @@ button { font-family: inherit; }
   }
   .pf-rip { display: none; }
 }
+
+/* Màn hẹp: thanh tìm kiếm không được rộng hơn màn hình (ô nhập chữ 16px có bề rộng tự nhiên lớn) */
+.new-tab-page { grid-template-columns: minmax(0, 1fr); }
+.browser-bar, .address-bar, .address-bar input { min-width: 0; }
+/* Tab mới chưa gõ gì: chỉ cho người dùng biết phải làm gì thay vì để trắng */
+.search-results-wrap:empty::after {
+  content: "Gõ tên học sinh hoặc số tổ vào ô phía trên để xem hồ sơ.";
+  display: block; max-width: 320px; margin: 56px auto 0; padding: 24px 20px;
+  border: 1px dashed var(--pf-line); border-radius: 18px;
+  color: var(--pf-mute); text-align: center; line-height: 1.6;
+}

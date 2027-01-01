@@ -43,14 +43,14 @@ function isMobileDeviceUA() {
 /* App key → iframe src mapping */
 function mobIframeSrc(appKey) {
   const map = {
-    dashboard: '../modules/scoreboard/scoreboard-window.html?v=20261227-audited',
-    settings:  '../modules/settings/settings-window.html?v=20261227-audited',
-    students:  '../modules/seating/seating-window.html?v=20261227-audited',
-    profile:   '../modules/profile/profile-window.html?v=20261227-audited',
-    duty:      '../modules/duty/duty-window.html?v=20261227-audited',
-    summary:   '../modules/summary/summary-window.html?v=20261227-audited',
-    chat:      '../modules/chat/chat-window.html?v=20261227-audited',
-    admin:     '../modules/admin/admin-window.html?v=20261227-audited',
+    dashboard: '../modules/scoreboard/scoreboard-window.html?v=20270101-audited',
+    settings:  '../modules/settings/settings-window.html?v=20270101-audited',
+    students:  '../modules/seating/seating-window.html?v=20270101-audited',
+    profile:   '../modules/profile/profile-window.html?v=20270101-audited',
+    duty:      '../modules/duty/duty-window.html?v=20270101-audited',
+    summary:   '../modules/summary/summary-window.html?v=20270101-audited',
+    chat:      '../modules/chat/chat-window.html?v=20270101-audited',
+    admin:     '../modules/admin/admin-window.html?v=20270101-audited',
   };
   return map[appKey] || null;
 }
@@ -224,6 +224,7 @@ function mobBuildHome() {
         <div class="mob-home-user">
           <div class="mob-home-avatar">${avatarContent}</div>
           <div class="mob-home-user-info">
+            <div class="mob-home-greet">${a3Greeting()} · ${a3TodayText()}</div>
             <div class="mob-home-user-name">${_escH(user?.displayName) || 'Học sinh'}</div>
             <div class="mob-home-user-sub">${_escH(user?.email) || ''} · ${user?.role === 'gvcn' ? 'Giáo viên' : user?.role === 'lop_truong' ? 'Lớp trưởng' : 'Học sinh'}</div>
           </div>        </div>
@@ -239,7 +240,7 @@ function mobBuildHome() {
 
         <button class="mob-app-tile" style="width:100%;margin-bottom:12px"
           onclick="event.preventDefault(); mobOpenApp('duty')">
-          <div class="mob-tile-icon">📅</div>
+          <div class="mob-tile-icon">${icon('calendar')}</div>
           <div>
             <div class="mob-tile-name">Lịch tuần</div>
             <div class="mob-tile-sub">Xem lịch trực tuần này</div>

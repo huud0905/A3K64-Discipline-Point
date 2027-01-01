@@ -616,3 +616,9 @@ body.cx-open { overflow:hidden; }
 }
 :root[data-theme="light"] .sm-rankbadge small,
 [data-theme="light"] .sm-rankbadge small { color: #334155; }
+
+/* Điện thoại: nút ẩn/hiện thống kê chỉ giữ biểu tượng để thanh trên không bị cắt chữ */
+@media (max-width: 480px) {
+  .rb-top { gap: 6px; padding-left: 10px; }
+  .rb-aside-toggle .lb { display: none; }
+}

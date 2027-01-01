@@ -981,7 +981,7 @@ function buildWindowContent(app) {
   if (app.key === 'students') {
     return `
       <div class="win-embed">
-        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html?v=20261227-audited" title="${app.title}"></iframe>
+        <iframe class="win-embed-frame" src="../modules/seating/seating-window.html?v=20270101-audited" title="${app.title}"></iframe>
       </div>`;
   }
 
@@ -1287,12 +1287,31 @@ function buildTaskAppMenu() {
     </div>`;
 }
 
+/* Lời chào + ngày, dùng cho màn hình chính của cả máy tính lẫn điện thoại */
+function a3Greeting(now = new Date()) {
+  const h = now.getHours();
+  return h < 11 ? 'Chào buổi sáng' : h < 13 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối';
+}
+function a3TodayText(now = new Date()) {
+  const days = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const two = n => String(n).padStart(2, '0');
+  return `${days[now.getDay()]}, ${two(now.getDate())}/${two(now.getMonth() + 1)}/${now.getFullYear()}`;
+}
+
 function buildEmptyNote() {
   if (windows.length > 0) return '';
+  setTimeout(refreshQuickStats, 0);   // số liệu tuần này (hàm tự giãn cách 30 giây)
+  const quick = ['dashboard', 'students', 'duty', 'summary', 'chat'].map(getApp).filter(canOpen);
   return `
-    <div class="win-empty-note">
-      ${icon('user')}
-      <h1>Desktop 12A3</h1>
+    <div class="win-empty-note home-hero">
+      <div class="hh-date">${a3TodayText()}</div>
+      <h1>${a3Greeting()}${user?.displayName ? ', ' + _escH(user.displayName) : ''}</h1>
+      <div class="hh-stats">
+        ${QUICK_STATS.map((s, i) => `<div class="hh-stat"><b data-quick-stat="${i}">${s.value}</b><span>${s.label}</span></div>`).join('')}
+      </div>
+      <div class="hh-apps">
+        ${quick.map(a => `<button type="button" onclick="openApp(getApp('${a.key}'), event)">${icon(a.icon)}<span>${a.title}</span></button>`).join('')}
+      </div>
       <p>Bấm đúp vào icon bên trái, hoặc mở ứng dụng từ Start menu.</p>
     </div>`;
 }
@@ -2059,7 +2078,7 @@ function _initPreload(desktopUser) {
     }
     /* preload.js chưa có — inject rồi chạy */
     const s = document.createElement('script');
-    s.src = '../assets/js/preload.js?v=20261227-audited';
+    s.src = '../assets/js/preload.js?v=20270101-audited';
     s.onload = function () {
       if (window.A3K64Preload) A3K64Preload.run(gasUrl, desktopUser);
     };

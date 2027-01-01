@@ -24,7 +24,7 @@
       r.style.colorScheme = d;
     })();
   </script>
-  <script src="../assets/js/error-shield.js?v=20261227-audited"></script>
+  <script src="../assets/js/error-shield.js?v=20270101-audited"></script>
 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
@@ -42,11 +42,13 @@
   <link rel="dns-prefetch" href="https://script.googleusercontent.com" />
 
   <!-- Design tokens dùng chung giữa Mobile và Desktop -->
-  <link rel="stylesheet" href="../assets/js/tokens.css?v=20261227-audited">  <!-- Chỉ load CSS mobile (không kéo desktop.css nặng) -->
-  <link rel="stylesheet" href="mobile.css?v=20261227-audited">
+  <link rel="stylesheet" href="../assets/js/tokens.css?v=20270101-audited">  <!-- Chỉ load CSS mobile (không kéo desktop.css nặng) -->
+  <link rel="stylesheet" href="mobile.css?v=20270101-audited">
   <link rel="icon" type="image/x-icon" href="../assets/img/a3k64-ndt.ico" />
   <style>html,body{margin:0;background:#07111f;color:#f8fafc}html[data-theme="light"],[data-theme="light"] body{background:#f8fafc;color:#0f172a}</style>
-  <link rel="stylesheet" href="../assets/css/touch.css?v=20261227-audited" />
+  <link rel="stylesheet" href="../assets/css/touch.css?v=20270101-audited" />
+  <link rel="stylesheet" href="../assets/css/polish.css?v=20270101-audited" />
+  <script src="../assets/js/polish.js?v=20270101-audited" defer></script>
 </head>
 <body ontouchstart="">
 <div id="mob-offline-banner" role="status" hidden
@@ -58,15 +60,15 @@
 <div id="desktop-root" class="win-root"></div>
 
 <!-- Config dùng chung trước -->
-<script src="../assets/js/config.js?v=20261227-audited"></script>
-<script src="../assets/js/class-config.js?v=20261227-audited"></script>
-<script src="../assets/js/session.js?v=20261227-audited"></script>
-<script src="../assets/js/ai-proxy.js?v=20261227-audited"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
+<script src="../assets/js/config.js?v=20270101-audited"></script>
+<script src="../assets/js/class-config.js?v=20270101-audited"></script>
+<script src="../assets/js/session.js?v=20270101-audited"></script>
+<script src="../assets/js/ai-proxy.js?v=20270101-audited"></script>   <!-- tải trước giá + gói đang dùng ngay khi vào trang -->
 <!-- Desktop core (chứa helpers: icons, APPS, state, theme...) -->
-<script src="../assets/js/premium-themes.js?v=20261227-audited"></script>
-<script src="../desktop/desktop.js?v=20261227-audited"></script>
+<script src="../assets/js/premium-themes.js?v=20270101-audited"></script>
+<script src="../desktop/desktop.js?v=20270101-audited"></script>
 <!-- Mobile shell override -->
-<script src="mobile.js?v=20261227-audited"></script>
+<script src="mobile.js?v=20270101-audited"></script>
 <script>
   (async function boot() {
     // Cùng logic phiên dùng chung với desktop/desktop.html (xem assets/js/session.js)
@@ -94,7 +96,7 @@
 
   window.addEventListener('a3k64-logout', () => { A3K64Session.logout(); });
 </script>
-  <script src="../assets/js/disable-context-menu.js?v=20261227-audited"></script>
-  <script src="../assets/js/touch-scroll-fix.js?v=20261227-audited"></script>
+  <script src="../assets/js/disable-context-menu.js?v=20270101-audited"></script>
+  <script src="../assets/js/touch-scroll-fix.js?v=20270101-audited"></script>
 </body>
 </html>

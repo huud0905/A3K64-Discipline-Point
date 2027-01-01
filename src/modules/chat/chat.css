@@ -563,3 +563,11 @@ body { -webkit-font-smoothing: antialiased; font-feature-settings: "cv11","ss01"
 .cx-app[data-font-family="serif"] .cx-ans { font-family: 'Lora', 'Merriweather', Georgia, serif; line-height: 1.65; }
 .cx-app[data-font-family="mono"] .cx-ans { font-family: 'JetBrains Mono', 'Fira Code', Consolas, monospace; line-height: 1.6; }
 .cx-app[data-font-family="sans"] .cx-ans { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+
+/* Điện thoại: tên "Aris" không bị cắt còn "A…", nhãn lượt AI co lại thay vào đó;
+   ô nhập đang trống thì chữ gợi ý nằm một dòng, không bị xén */
+@media (max-width: 760px) {
+  .cx-title { flex: 1 0 auto; }
+  .cx-quota { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .cx-ta:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}

@@ -1,0 +1,186 @@
+/* ============================================================
+   Lớp làm đẹp: hiệu ứng chạm / rê chuột và màn hình chính.
+   Nạp SAU CSS của từng màn. Bỏ thẻ <link> và <script> polish
+   là giao diện trở về như cũ (trừ nội dung màn hình chính).
+   ============================================================ */
+
+/* ---------- Gợn sóng khi bấm / chạm (polish.js tạo) ---------- */
+.a3-ripple-box {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2147483000;
+}
+.a3-ripple-box i {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle,
+    color-mix(in srgb, var(--a3-fx, #3b82f6) 46%, transparent) 0%,
+    color-mix(in srgb, var(--a3-fx, #3b82f6) 22%, transparent) 55%,
+    transparent 72%);
+  animation: a3Ripple .55s cubic-bezier(.22, .8, .24, 1) forwards;
+}
+@keyframes a3Ripple {
+  from { transform: scale(.12); opacity: 1; }
+  to   { transform: scale(1.15); opacity: 0; }
+}
+
+/* ---------- Quầng sáng đi theo con trỏ (chỉ chuột) ---------- */
+.a3-spot {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2147483000;
+  opacity: 0;
+  transition: opacity .18s ease;
+  background: radial-gradient(170px circle at var(--x, 50%) var(--y, 50%),
+    color-mix(in srgb, var(--a3-fx, #3b82f6) 17%, transparent), transparent 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--a3-fx, #3b82f6) 38%, transparent);
+}
+.a3-spot.on { opacity: 1; }
+
+/* ---------- Màn hình chính máy tính ---------- */
+.win-empty-note.home-hero {
+  width: min(620px, calc(var(--root-w, 100vw) - 180px));
+  padding: 26px 26px 18px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--desktop-accent, #3b82f6) 30%, #273244);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--desktop-accent, #3b82f6) 22%, transparent), transparent 55%),
+    radial-gradient(120% 140% at 100% 100%, rgba(124, 58, 237, .20), transparent 55%),
+    rgba(11, 18, 32, .88);
+  box-shadow: 0 34px 80px -34px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .06);
+}
+.home-hero .hh-date {
+  font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--desktop-accent, #3b82f6) 55%, #e2e8f0);
+}
+.win-empty-note.home-hero h1 { margin: 6px 0 18px; font-size: 28px; }
+.home-hero .hh-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.home-hero .hh-stat {
+  padding: 13px 8px 11px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, .16);
+  background: rgba(15, 23, 42, .62);
+}
+.home-hero .hh-stat b {
+  display: block; font-size: 24px; letter-spacing: -.03em;
+  color: var(--desktop-accent, #3b82f6);
+}
+.home-hero .hh-stat span { font-size: 12px; color: #94a3b8; }
+.home-hero .hh-apps {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  gap: 10px; margin: 14px 0 14px;
+}
+.home-hero .hh-apps button {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 13px 6px 11px;
+  border-radius: 16px;
+  border: 1px solid rgba(148, 163, 184, .16);
+  background: rgba(30, 41, 59, .5);
+  color: #e2e8f0; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+  transition: translate .18s ease, border-color .18s ease, background .18s ease;
+}
+@media (hover: hover) {
+  .home-hero .hh-apps button:hover {
+    translate: 0 -3px;
+    background: rgba(30, 41, 59, .85);
+    border-color: color-mix(in srgb, var(--desktop-accent, #3b82f6) 55%, transparent);
+  }
+}
+.home-hero .hh-apps span { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.win-empty-note.home-hero svg { width: 24px; height: 24px; animation: none; }
+.win-empty-note.home-hero p { font-size: 12px; }
+
+.win-root.theme-light .win-empty-note.home-hero {
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--desktop-accent, #3b82f6) 16%, transparent), transparent 55%),
+    radial-gradient(120% 140% at 100% 100%, rgba(124, 58, 237, .12), transparent 55%),
+    rgba(255, 255, 255, .94);
+  border-color: #d7dee8;
+  box-shadow: 0 30px 70px -36px rgba(15, 23, 42, .35);
+}
+.win-root.theme-light .home-hero .hh-date { color: color-mix(in srgb, var(--desktop-accent, #2563eb) 80%, #0f172a); }
+.win-root.theme-light .home-hero .hh-stat,
+.win-root.theme-light .home-hero .hh-apps button { background: #fff; border-color: #d7dee8; color: #0f172a; }
+.win-root.theme-light .home-hero .hh-stat span { color: #475569; }
+
+/* ---------- Màn hình chính điện thoại ---------- */
+.mob-home .mob-home-user {
+  padding: 18px 16px;
+  border-radius: 22px;
+  border-color: color-mix(in srgb, var(--desktop-accent, #3b82f6) 36%, #1f2b3f);
+  background:
+    radial-gradient(130% 170% at 0% 0%, color-mix(in srgb, var(--desktop-accent, #3b82f6) 30%, transparent), transparent 60%),
+    radial-gradient(120% 160% at 100% 100%, rgba(124, 58, 237, .26), transparent 60%),
+    #0b1220;
+}
+.mob-home .mob-home-avatar {
+  width: 56px; height: 56px; border-radius: 18px;
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--desktop-accent, #3b82f6) 80%, transparent);
+}
+.mob-home .mob-home-greet {
+  margin-bottom: 3px; font-size: 11.5px; font-weight: 700;
+  color: color-mix(in srgb, var(--desktop-accent, #3b82f6) 45%, #e2e8f0);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.mob-home .mob-home-user-name { font-size: 18px; }
+
+/* Mỗi ô một màu để nhìn là nhận ra */
+.mob-home .mob-stat:nth-child(1), .mob-home .mob-app-grid > :nth-child(6n+1) { --tile: var(--desktop-accent, #3b82f6); }
+.mob-home .mob-stat:nth-child(2), .mob-home .mob-app-grid > :nth-child(6n+2) { --tile: #f43f5e; }
+.mob-home .mob-stat:nth-child(3), .mob-home .mob-app-grid > :nth-child(6n+3) { --tile: #f59e0b; }
+.mob-home .mob-app-grid > :nth-child(6n+4) { --tile: #10b981; }
+.mob-home .mob-app-grid > :nth-child(6n+5) { --tile: #8b5cf6; }
+.mob-home .mob-app-grid > :nth-child(6n)   { --tile: #06b6d4; }
+.mob-home > .mob-app-tile { --tile: #10b981; }
+
+.mob-home .mob-stat {
+  border-color: color-mix(in srgb, var(--tile) 30%, #1f2b3f);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tile) 16%, #0b1220), #0b1220 85%);
+}
+.mob-home .mob-stat-val { color: color-mix(in srgb, var(--tile) 78%, #fff); font-size: 22px; }
+
+.mob-home .mob-app-tile {
+  border-color: color-mix(in srgb, var(--tile) 26%, #1f2b3f);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile) 13%, #0b1220), #0b1220 62%);
+}
+.mob-home .mob-app-tile .mob-tile-icon {
+  color: #fff;
+  background: linear-gradient(135deg, var(--tile), color-mix(in srgb, var(--tile) 52%, #1e1b4b));
+  box-shadow: 0 10px 20px -10px var(--tile);
+}
+
+.win-root.theme-light .mob-home .mob-home-user,
+.win-root.theme-light .mob-home .mob-stat,
+.win-root.theme-light .mob-home .mob-app-tile {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--tile, var(--desktop-accent, #3b82f6)) 12%, #fff), #fff 65%);
+  border-color: color-mix(in srgb, var(--tile, var(--desktop-accent, #3b82f6)) 30%, #d7dee8);
+}
+.win-root.theme-light .mob-home .mob-home-greet { color: color-mix(in srgb, var(--desktop-accent, #2563eb) 80%, #0f172a); }
+.win-root.theme-light .mob-home .mob-stat-val { color: color-mix(in srgb, var(--tile) 80%, #0f172a); }
+
+/* ---------- Hiện dần từng khối khi mở trang chủ ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .mob-page.active .mob-home > *,
+  .mob-page.active .mob-app-grid > *,
+  .home-hero > * {
+    animation: a3Rise .45s cubic-bezier(.2, .8, .2, 1) backwards;
+  }
+  .mob-page.active .mob-home > :nth-child(2), .home-hero > :nth-child(2) { animation-delay: .05s; }
+  .mob-page.active .mob-home > :nth-child(3), .home-hero > :nth-child(3) { animation-delay: .1s; }
+  .mob-page.active .mob-home > :nth-child(4), .home-hero > :nth-child(4) { animation-delay: .15s; }
+  .home-hero > :nth-child(5) { animation-delay: .2s; }
+  .mob-page.active .mob-app-grid > :nth-child(1) { animation-delay: .16s; }
+  .mob-page.active .mob-app-grid > :nth-child(2) { animation-delay: .19s; }
+  .mob-page.active .mob-app-grid > :nth-child(3) { animation-delay: .22s; }
+  .mob-page.active .mob-app-grid > :nth-child(4) { animation-delay: .25s; }
+  .mob-page.active .mob-app-grid > :nth-child(5) { animation-delay: .28s; }
+  .mob-page.active .mob-app-grid > :nth-child(6) { animation-delay: .31s; }
+  .mob-page.active .mob-app-grid > :nth-child(n+7) { animation-delay: .34s; }
+}
+@keyframes a3Rise {
+  from { opacity: 0; translate: 0 14px; }
+}
+
+/* In ra giấy thì không in lớp hiệu ứng */
+@media print { .a3-ripple-box, .a3-spot { display: none; } }

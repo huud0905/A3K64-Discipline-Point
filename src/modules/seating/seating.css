@@ -920,3 +920,12 @@ body.seat-room-dragging * { cursor:grabbing !important; }
   gap: 6px;
 }
 .seat-ai-stats { font-size: 12px; opacity: 0.85; }
+
+/* Điện thoại: thẻ tên trong danh sách giữ đủ chiều cao (trước bị ép còn 16px), danh sách tự cuộn */
+@media (max-width: 768px) {
+  .seat-students { max-height: 250px; }
+  .seat-student-list { grid-auto-rows: max-content; max-height: 160px; }
+}
+@media (max-width: 768px) and (max-height: 500px) and (orientation: landscape) {
+  .seat-student-list { max-height: 80px; }
+}

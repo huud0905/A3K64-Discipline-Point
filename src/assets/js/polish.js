@@ -1,0 +1,106 @@
+/* Hiệu ứng dùng chung: gợn sóng khi bấm/chạm và quầng sáng theo con trỏ chuột.
+   Chỉ vẽ lớp phủ (không bắt chuột) lên trên phần tử, không đổi bố cục hay style của trang.
+   Máy bật "giảm chuyển động" thì tắt hết. */
+(function () {
+  'use strict';
+  if (window.__a3Polish || !window.PointerEvent) return;
+  window.__a3Polish = true;
+
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var CARDS = '.mob-app-tile, .mob-stat, .mob-home-user, .desktop-shortcut, .podium-card, .stat-card, ' +
+              '.result-btn, .cx-sug, .group-card, .sm-chcard, .ad-item, .ad-stat, .dt-wizard-area-card, ' +
+              '.hh-stat, .hh-apps button';
+  var TAPPABLE = 'button, [role="button"], [role="tab"], [role="menuitem"], summary, .seat-student-card, ' + CARDS;
+
+  function find(target, selector) {
+    var el = target && target.closest ? target.closest(selector) : null;
+    return el && !el.disabled ? el : null;
+  }
+
+  function overlay(className, el, rect) {
+    var style = window.getComputedStyle(el);
+    var color = (style.getPropertyValue('--desktop-accent') || style.getPropertyValue('--accent') || '').trim();
+    var box = document.createElement('div');
+    box.className = className;
+    box.setAttribute('aria-hidden', 'true');
+    box.style.left = rect.left + 'px';
+    box.style.top = rect.top + 'px';
+    box.style.width = rect.width + 'px';
+    box.style.height = rect.height + 'px';
+    box.style.borderRadius = style.borderRadius;
+    if (color) box.style.setProperty('--a3-fx', color);
+    return box;
+  }
+
+  /* ---------- Gợn sóng ---------- */
+  var pending = null;
+
+  function ripple(el, x, y) {
+    var r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    var size = 2 * Math.hypot(Math.max(x - r.left, r.right - x), Math.max(y - r.top, r.bottom - y));
+    var box = overlay('a3-ripple-box', el, r);
+    var dot = document.createElement('i');
+    dot.style.cssText = 'left:' + (x - r.left - size / 2) + 'px;top:' + (y - r.top - size / 2) +
+                        'px;width:' + size + 'px;height:' + size + 'px';
+    box.appendChild(dot);
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 600);
+  }
+
+  function cancelPending() {
+    if (pending) { clearTimeout(pending.timer); pending = null; }
+  }
+  function firePending() {
+    if (!pending) return;
+    var p = pending;
+    cancelPending();
+    ripple(p.el, p.x, p.y);
+  }
+
+  document.addEventListener('pointerdown', function (e) {
+    if (reduce.matches || e.button !== 0) return;
+    var el = find(e.target, TAPPABLE);
+    if (!el) return;
+    cancelPending();
+    if (e.pointerType === 'mouse') { ripple(el, e.clientX, e.clientY); return; }
+    // Chạm: chờ một nhịp, nếu là vuốt để cuộn thì không gợn
+    pending = { el: el, x: e.clientX, y: e.clientY, timer: setTimeout(firePending, 80) };
+  }, { capture: true, passive: true });
+
+  document.addEventListener('pointermove', function (e) {
+    if (pending && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) > 10) cancelPending();
+  }, { capture: true, passive: true });
+  document.addEventListener('pointerup', firePending, { capture: true, passive: true });
+  document.addEventListener('pointercancel', cancelPending, { capture: true, passive: true });
+
+  /* ---------- Quầng sáng theo chuột ---------- */
+  var spot = null, frame = 0, last = null;
+
+  function hideSpot() {
+    if (spot) spot.classList.remove('on');
+  }
+
+  function drawSpot() {
+    frame = 0;
+    var el = last && find(last.target, CARDS);
+    if (!el || !el.isConnected) { hideSpot(); return; }
+    var r = el.getBoundingClientRect();
+    var next = overlay('a3-spot on', el, r);
+    next.style.setProperty('--x', (last.x - r.left) + 'px');
+    next.style.setProperty('--y', (last.y - r.top) + 'px');
+    if (!spot) { spot = next; document.body.appendChild(spot); return; }
+    spot.style.cssText = next.style.cssText;
+    spot.className = next.className;
+  }
+
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType !== 'mouse' || reduce.matches) { hideSpot(); return; }
+    last = { target: e.target, x: e.clientX, y: e.clientY };
+    if (!frame) frame = requestAnimationFrame(drawSpot);
+  }, { passive: true });
+  // Bấm có thể mở cửa sổ / đổi trang ngay dưới con trỏ: tắt quầng, chuột nhúc nhích sẽ vẽ lại đúng chỗ
+  document.addEventListener('pointerdown', hideSpot, { capture: true, passive: true });
+  document.addEventListener('scroll', hideSpot, { capture: true, passive: true });
+  document.documentElement.addEventListener('pointerleave', hideSpot, { passive: true });
+})();
