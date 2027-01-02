@@ -132,7 +132,7 @@ html, body {
   overflow: hidden; background: #0b1220;
   box-shadow: 0 34px 100px rgba(0,0,0,.46);
   transform: translate(var(--win-x, 0px), var(--win-y, 0px));
-  animation: windowOpen .34s var(--win-ease, cubic-bezier(.16,1,.3,1)) backwards;
+  animation: windowOpen .5s cubic-bezier(.25,.8,.3,1) backwards;
   transform-origin: 50% 55%;
   will-change: transform;
 }
@@ -170,7 +170,7 @@ html, body {
 /* ---- Hiệu ứng cửa sổ kiểu Windows 11 ----
    Dùng thuộc tính riêng `scale` / `translate` (không đụng `transform` đang giữ vị trí cửa sổ).
    JS gắn class: .closing .minimizing .restoring .win-anim (xem "Hiệu ứng cửa sổ" trong desktop.js). */
-@keyframes windowOpen { from { opacity:0; scale:.9; translate:0 22px; } to { opacity:1; scale:1; translate:0 0; } }
+@keyframes windowOpen { from { opacity:0; scale:.78; translate:0 90px; } to { opacity:1; scale:1; translate:0 0; } }
 @keyframes winClose    { to { opacity:0; scale:.92; translate:0 8px; } }
 @keyframes winMinimize { to { opacity:0; scale:.14; translate:var(--mx,0px) var(--my,320px); } }
 @keyframes winRestore  { from { opacity:0; scale:.14; translate:var(--mx,0px) var(--my,320px); } to { opacity:1; scale:1; translate:0 0; } }

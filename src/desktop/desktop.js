@@ -1164,7 +1164,7 @@ function buildWindowHTML(win) {
 }
 
 /* Mở app: cho cửa sổ phóng lên xong rồi mới nạp trang bên trong. Nạp cùng lúc thì máy khựng gần 1 giây,
-   hiệu ứng 0,34s trôi qua hết trong lúc màn hình đứng yên. Trong lúc chờ hiện vòng xoay. */
+   hiệu ứng trôi qua hết trong lúc màn hình đứng yên. Trong lúc chờ hiện vòng xoay. */
 function winDeferFrame(el) {
   const frame = el.querySelector('iframe.win-embed-frame');
   if (!frame || !winMotionOn()) return () => {};
@@ -1177,7 +1177,7 @@ function winDeferFrame(el) {
     frame.addEventListener('load', done, { once: true });
     setTimeout(done, 15000);
     frame.setAttribute('src', src);
-  }, 360);
+  }, 520);
 }
 
 /* Hook: after a window is (re)rendered, attach iframe load guard */
