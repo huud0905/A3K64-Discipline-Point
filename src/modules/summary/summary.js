@@ -1012,9 +1012,8 @@
       var cols = [
         { h: 'STT', w: 5, v: function (r, i) { return i + 1; } },
         { h: 'Họ và tên', w: 26, left: true, v: function (r) { return r.name; } },
-        { h: 'Giới tính', w: 11, v: function (r) { return r.gender || ''; } }
+        { h: 'Giới tính', w: 11, v: function (r) { var g = String(r.gender || '').trim(); return g.charAt(0).toUpperCase() + g.slice(1).toLowerCase(); } }
       ];
-      if (!hid('group')) cols.push({ h: 'Tổ', w: 8, v: function (r) { return r.group ? 'Tổ ' + r.group : ''; } });
       if (!hid('weeks')) d.weeks.forEach(function (w, k) { cols.push({ h: 'T' + w, w: 8, v: function (r) { return r.scores[k]; } }); });
       if (!hid('total')) cols.push({ h: 'Tổng điểm', w: 11, v: function (r) { return r.total; } });
       if (!hid('avg')) cols.push({ h: 'TBC', w: 8, v: function (r) { return r.avg; } });
@@ -1026,20 +1025,19 @@
         { h: 'Tăng hạng', w: 11, v: function (r) { return r.climb; } });
       var label = window.CLASS_LABEL || window.CLASS_NAME || '';
       var ruleTxt = d.thresholds.grade.map(function (t) { return t.min == null ? 'còn lại: ' + t.label : 'TB ≥ ' + t.min + ': ' + t.label; }).join(' | ');
-      // Một trang, hai bảng: trên xếp cả lớp theo điểm từ cao xuống thấp, dưới xếp riêng từng tổ (dòng TỔ gộp ngang
-      // như file xuất của Bảng điểm). Cột Tổ chỉ có ở bảng trên và để cuối cùng, nhờ vậy hai bảng thẳng cột.
-      var gc = cols.filter(function (c) { return c.h !== 'Tổ'; });
-      var rc = gc.concat(cols.filter(function (c) { return c.h === 'Tổ'; }));
+      // Một trang, hai bảng cùng cột: trên xếp cả lớp theo điểm từ cao xuống thấp, dưới xếp riêng từng tổ
+      // (dòng TỔ gộp ngang như file xuất của Bảng điểm).
+      var C = cols.length;
       var rows = [], merges = [];
-      var title = function (text, n) {
-        var a = [cell(text, true)]; for (var i = 1; i < n; i++) a.push(blank());
-        merges.push({ s: { r: rows.length, c: 0 }, e: { r: rows.length, c: n - 1 } });
+      var title = function (text) {
+        var a = [cell(text, true)]; for (var i = 1; i < C; i++) a.push(blank());
+        merges.push({ s: { r: rows.length, c: 0 }, e: { r: rows.length, c: C - 1 } });
         rows.push(a);
       };
-      var header = function (list) { rows.push(list.map(function (c) { return cell(c.h, true, 'center', 'D9D9D9'); })); };
-      var student = function (list, r, i) {
+      var header = function () { rows.push(cols.map(function (c) { return cell(c.h, true, 'center', 'D9D9D9'); })); };
+      var student = function (r, i) {
         var gs = gradeStyle(r.grade);
-        rows.push(list.map(function (c) {
+        rows.push(cols.map(function (c) {
           var v = c.v(r, i);
           var isHighlight = c.h === 'Tổng điểm' || c.h === 'TBC' || c.h === 'Xếp loại';
           return cell(
@@ -1053,27 +1051,27 @@
       };
       var byScore = d.rows.slice().sort(function (a, b) { return (a.rank - b.rank) || String(a.name).localeCompare(b.name, 'vi'); });
 
-      title('LỚP ' + label + ' - TỔNG KẾT TUẦN ' + d.fromWeek + ' → ' + d.toWeek, rc.length);
-      title('Xếp loại theo điểm trung bình: ' + ruleTxt + (cmp ? ' | Tăng hạng = vị thứ kỳ đầu (' + wl(cmp.a) + ') trừ vị thứ kỳ sau (' + wl(cmp.b) + ')' : ''), rc.length);
-      title('BẢNG 1: XẾP THEO ĐIỂM TỪ CAO XUỐNG THẤP', rc.length);
-      header(rc);
-      byScore.forEach(function (r, i) { student(rc, r, i); });
+      title('LỚP ' + label + ' - TỔNG KẾT TUẦN ' + d.fromWeek + ' → ' + d.toWeek);
+      title('Xếp loại theo điểm trung bình: ' + ruleTxt + (cmp ? ' | Tăng hạng = vị thứ kỳ đầu (' + wl(cmp.a) + ') trừ vị thứ kỳ sau (' + wl(cmp.b) + ')' : ''));
+      title('BẢNG 1: XẾP THEO ĐIỂM TỪ CAO XUỐNG THẤP');
+      header();
+      byScore.forEach(function (r, i) { student(r, i); });
 
       rows.push([]);
-      title('BẢNG 2: XẾP THEO TỔ', gc.length);
-      header(gc);
+      title('BẢNG 2: XẾP THEO TỔ');
+      header();
       var groups = byScore.map(function (r) { return r.group || 0; })
         .filter(function (g, i, a) { return a.indexOf(g) === i; })
         .sort(function (a, b) { return (a || 99) - (b || 99); });
       var stt = 0;
       groups.forEach(function (g) {
-        title(g ? 'TỔ ' + g : 'CHƯA PHÂN TỔ', gc.length);
-        byScore.filter(function (r) { return (r.group || 0) === g; }).forEach(function (r) { student(gc, r, stt++); });
+        title(g ? 'TỔ ' + g : 'CHƯA PHÂN TỔ');
+        byScore.filter(function (r) { return (r.group || 0) === g; }).forEach(function (r) { student(r, stt++); });
       });
 
       var ws = X.utils.aoa_to_sheet(rows);
       ws['!merges'] = merges;
-      ws['!cols'] = rc.map(function (c) { return { wch: c.w }; });
+      ws['!cols'] = cols.map(function (c) { return { wch: c.w }; });
       ws['!rows'] = rows.map(function () { return { hpx: 18 }; });
       var wb = X.utils.book_new();
       X.utils.book_append_sheet(wb, ws, 'Tổng kết');

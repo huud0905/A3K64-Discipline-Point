@@ -353,9 +353,9 @@ function extraGetMembersForCurrentWeek() {
             .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name, 'vi'))
             .forEach(s => {
               stt++;
-              const gender = s.gender === 'Nam' || s.gender === 'Nữ' ? s.gender
-                           : (s.gender === 'M' || s.gender === 'male') ? 'Nam'
-                           : (s.gender === 'F' || s.gender === 'female') ? 'Nữ' : '';
+              const g2 = String(s.gender || '').trim().toLowerCase();
+              const gender = g2 === 'nam' || g2 === 'm' || g2 === 'male' ? 'Nam'
+                           : g2 === 'nữ' || g2 === 'f' || g2 === 'female' ? 'Nữ' : '';
               wsData.push([
                 cell(stt,                  false, 'center'),
                 cell(s.name,               false, 'left'),   // tên căn trái như ảnh
